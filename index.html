@@ -253,10 +253,6 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 /* solid strip behind the status bar, so the map doesn't fade under it */
 #sbar{position:fixed;z-index:20;top:0;left:0;right:0;height:var(--sat);background:var(--bg);pointer-events:none}
 .standalone #sbar{background:#16141f}
-/* photos of an invader on the wall */
-.photos{display:flex;gap:8px;overflow-x:auto;margin:12px -18px 8px;padding:0 18px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
-.photos a{flex:none;scroll-snap-align:start}
-.photos img{display:block;height:190px;width:auto;max-width:280px;border-radius:12px;object-fit:cover;background:rgba(127,127,160,.15)}
 /* transport choices */
 .modes{display:flex;flex-direction:column;gap:6px;margin:0 0 8px}
 .modes label{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;background:rgba(127,127,160,.12);font-size:15px;font-weight:600;cursor:pointer}
@@ -903,10 +899,9 @@ function openInvader(v, fly = true) {
       <a class="btn ghost" href="${dirLink(v)}" target="_blank" rel="noopener">Directions</a>
     </div>
     <div class="actions" style="margin-top:10px">
-      <button class="btn ghost" id="photoBtn">📷 Photos</button>
+      <a class="btn ghost" id="photoBtn" href="${igTagLink(v)}" target="_blank" rel="noopener">📷 Photos</a>
       <button class="btn ghost" id="copyBtn">Copy location</button>
-    </div>
-    <div id="photos"></div>`, {id: v.id});
+    </div>`, {id: v.id});
   $("#shIco").appendChild(spriteCanvas(v, 5));
   $("#flashBtn").onclick = () => {
     setFlashed(v.id, !flashed.has(v.id));
@@ -916,7 +911,6 @@ function openInvader(v, fly = true) {
   $("#copyBtn").onclick = async () => {
     toast(await copyText(`${v.lat.toFixed(6)}, ${v.lng.toFixed(6)}`) ? `Copied ${v.id}’s location` : "Couldn’t copy. Try again.");
   };
-  $("#photoBtn").onclick = () => showPhotos(v);
 }
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch {}
@@ -927,63 +921,10 @@ async function copyText(text) {
     const ok = document.execCommand("copy"); ta.remove(); return ok;
   } catch { return false; }
 }
-async function getJSON(url, ms = 10000) {
-  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), ms);
-  try { const r = await fetch(url, {signal: ctl.signal}); return r.ok ? await r.json() : null; }
-  catch { return null; } finally { clearTimeout(tm); }
-}
-/* free photos of a mosaic in place: Wikidata keeps items for many individual invaders,
-   and Wikimedia Commons has photos named after them */
-const photoCache = new Map();
-async function findPhotos(v) {
-  if (photoCache.has(v.id)) return photoCache.get(v.id);
-  const [code, numS] = v.id.split("_"), num = parseInt(numS, 10), want = `${code}_${num}`;
-  const norm = s => String(s || "").toUpperCase().trim().replace(/[\s-]+/g, "_").replace(/^([A-Z]+)_0*(\d+)$/, "$1_$2");
-  const files = new Set();
-  const wd = "https://www.wikidata.org/w/api.php?origin=*&format=json&";
-  const qids = new Set();
-  for (const name of [...new Set([v.id, `${code}_${String(num).padStart(2, "0")}`, `${code}_${String(num).padStart(4, "0")}`])]) {
-    const r = await getJSON(wd + "action=wbsearchentities&language=en&type=item&limit=7&search=" + encodeURIComponent(name));
-    for (const e of r?.search || []) if (norm(e.label) === want || norm(e.match?.text) === want) qids.add(e.id);
-    if (qids.size) break;
-  }
-  if (qids.size) {
-    const r = await getJSON(wd + "action=wbgetentities&props=claims&ids=" + [...qids].slice(0, 5).join("|"));
-    for (const ent of Object.values(r?.entities || {}))
-      for (const c of ent.claims?.P18 || []) { const f = c.mainsnak?.datavalue?.value; if (f) files.add(f); }
-  }
-  const re = new RegExp(`(^|[^A-Z0-9])${code}[ _-]?0*${num}(?![0-9])`, "i");
-  const cm = "https://commons.wikimedia.org/w/api.php?origin=*&format=json&";
-  for (const sq of [`"${v.id}"`, `${want} invader`]) {
-    if (files.size >= 4) break;
-    const r = await getJSON(cm + "action=query&list=search&srnamespace=6&srlimit=12&srsearch=" + encodeURIComponent(sq));
-    for (const s of r?.query?.search || []) {
-      const f = s.title.replace(/^File:/, "");
-      if (re.test(f) && /\.(jpe?g|png|webp)$/i.test(f)) files.add(f);
-    }
-  }
-  const out = [...files].slice(0, 6).map(f => ({
-    thumb: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=640`,
-    page: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.replace(/ /g, "_"))}`}));
-  photoCache.set(v.id, out);
-  return out;
-}
-async function showPhotos(v) {
-  const box = $("#photos"); if (!box) return;
-  $("#photoBtn").disabled = true;
-  box.innerHTML = `<p class="small" style="margin:12px 0 0">Looking for photos of ${esc(v.id)}…</p>`;
-  const found = await findPhotos(v);
-  if (sheetFor?.id !== v.id || !$("#photos")) return;
-  const q = encodeURIComponent(`invader ${v.id}`);
-  const links = `<div class="actions" style="margin-top:8px">
-    <a class="btn ghost small" style="flex:1" href="https://www.google.com/search?tbm=isch&q=${q}" target="_blank" rel="noopener">${found.length ? "More on " : ""}Google Images</a>
-    <a class="btn ghost small" style="flex:1" href="https://www.flickr.com/search/?text=${q}" target="_blank" rel="noopener">Flickr</a></div>`;
-  $("#photos").innerHTML = found.length
-    ? `<div class="photos">${found.map(p => `<a href="${p.page}" target="_blank" rel="noopener"><img src="${p.thumb}" alt="Photo of ${esc(v.id)} on the wall" loading="lazy"></a>`).join("")}</div>
-       <p class="small" style="margin:0">From Wikimedia Commons. Tap a photo to see who took it and its licence.</p>${links}`
-    : `<p class="small" style="margin:12px 0 0">No free photo of ${esc(v.id)} was found. These searches usually show it on the wall:</p>${links}`;
-  $("#photos").querySelectorAll("img").forEach(img => img.onerror = () => img.parentElement.remove());
-}
+/* photos of a mosaic in place: flashers tag their posts with the invader's name, e.g. #pa_01.
+   Instagram can't be embedded or read from another site, so this opens the hashtag page
+   (in the Instagram app on phones that have it). */
+const igTagLink = v => `https://www.instagram.com/explore/tags/${encodeURIComponent(v.id.toLowerCase().replace(/[^a-z0-9_]/g, ""))}/`;
 
 /* ================= location & the blue dot ================= */
 const loc = {me: null, watchId: null, heading: null, headingLive: false, mode: "off", waiting: false, flyOnFix: false, compassOn: false, timeoutWarned: false};
@@ -1178,7 +1119,6 @@ function openSettings() {
       <a href="https://github.com/goguelnikov/SpaceInvaders" target="_blank" rel="noopener">Space Invaders World Database</a>.
       Walking directions © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (FOSSGIS routing).
       Bus and train times from <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous and its data sources</a>.
-      Photos from Wikimedia Commons and Wikidata contributors.
       Made by <a href="https://github.com/lfairclo" target="_blank" rel="noopener">lfairclo</a>.
       Not affiliated with Invader or Flash Invaders. Your flashed list is saved on this device. Version ${window.APP_VERSION}.</p>`);
   sheet.querySelectorAll(".legend span").forEach(sp => {
@@ -2586,7 +2526,7 @@ const WHATS_NEW = [
 const WHATS_NEW_EARLIER = [
   ["🚌", "Buses, trains and more", "In Routes → Make my own, tick the transport you’re happy to use. Every leg tells you which bus or train to catch, where from and where to get off."],
   ["👀", "Walk-past alerts", "Walk near an invader you haven’t flashed and the app tells you, so you don’t miss it. Works while the app is open."],
-  ["📷", "Photos on the wall", "Tap an invader, then Photos, to see what it looks like where it is."],
+  ["📷", "Photos on the wall", "Tap an invader, then Photos, to see its Instagram hashtag and what it looks like where it is."],
   ["📍", "Copy location", "Copy an invader’s exact location to paste into Maps or send to a friend."],
   ["🔗", "Share", "Send Invader Radar to friends from the Share button in the menu."],
   ["🗺️", "Less bunched up", "Invaders now show one by one as soon as you zoom in a little."],
