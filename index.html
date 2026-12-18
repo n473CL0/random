@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <script>
 /* The version number lets the app notice when the website has been updated. Bump it with every change. */
-window.APP_VERSION = "2.8.0";
+window.APP_VERSION = "2.9.0";
 window.showFatal = function (title, detail) {
   var box = document.getElementById("fatal");
   if (!box) {
@@ -164,6 +164,7 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 .stoplist li .n{width:24px;height:24px;border-radius:7px;background:rgba(127,127,160,.18);display:grid;place-items:center;font-family:var(--pixel);font-size:11px;flex:none}
 .stoplist li .id{font-family:var(--pixel);font-weight:700}
 .stoplist li small{color:var(--ink-2);margin-left:auto;flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stoplist li .rm{flex:none;width:30px;height:30px;margin:-4px 0;border-radius:8px;background:rgba(127,127,160,.14);color:var(--ink-2);font-size:12px}
 .note{padding:10px 12px;border-radius:12px;background:rgba(0,122,255,.1);font-size:14px;line-height:1.45;margin:8px 0 14px}
 .note a{color:var(--apple);font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
@@ -300,6 +301,7 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 .srow:last-of-type{border-bottom:0}
 .srow .rcard{border-bottom:0;flex:1;min-width:0}
 .sbtn{flex:none;height:34px;padding:0 10px;border-radius:9px;background:rgba(127,127,160,.14);font-size:13px;font-weight:600}
+.sortseg button{font-size:12px}
 .sbtn.danger{background:#e5484d;color:#fff}
 /* points filter */
 .ptchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
@@ -557,10 +559,13 @@ const store = {
 };
 try { navigator.storage?.persist?.(); } catch {}
 const flashed = new Set(store.get("flashed", []));
-const prefs = Object.assign({pts: [], hideDestroyed: false, hideFlashed: false, locationOn: false, voice: true, alerts: true, loop: false, modes: [], detector: true, awake: false,
+const prefs = Object.assign({pts: [], hideDestroyed: false, hideFlashed: false, locationOn: false, voice: true, alerts: true, loop: false, modes: [], routeLen: 120, cityStart: "station", cityRank: "count", detector: true, awake: false,
   style: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "streets"}, store.get("prefs", {}));
 if (!Array.isArray(prefs.modes)) prefs.modes = [];
 if (!Array.isArray(prefs.pts)) prefs.pts = [];
+if (![60, 120, 240].includes(prefs.routeLen)) prefs.routeLen = 120;
+if (!["station", "first", "me"].includes(prefs.cityStart)) prefs.cityStart = "station";
+if (!["count", "pts"].includes(prefs.cityRank)) prefs.cityRank = "count";
 const saveFlashed = () => store.set("flashed", [...flashed]);
 const savePrefs = () => store.set("prefs", prefs);
 const learned = store.get("glyphs2", {});   // glyphs learned from the user's own screenshots
@@ -645,7 +650,7 @@ const map = new maplibregl.Map({container: "map", style: STYLES[prefs.style].sty
 map.addControl(new maplibregl.NavigationControl({showZoom: false, visualizePitch: true}), "bottom-right");
 
 const EMPTY = {type: "FeatureCollection", features: []};
-let routeGeo = EMPTY, selGeo = EMPTY, focusIds = null;
+let routeGeo = EMPTY, selGeo = EMPTY, areaGeo = EMPTY, focusIds = null;
 
 function buildGeoJSON() {
   const features = [];
@@ -673,11 +678,15 @@ function addLayers() {
   add("inv", {type: "geojson", data: buildGeoJSON(), cluster: !focusIds, clusterMaxZoom: 12, clusterRadius: 72,
     clusterProperties: {dead: ["+", ["case", ["==", ["get", "s"], 2], 1, 0]], live: ["+", ["case", ["any", ["==", ["get", "s"], 0], ["==", ["get", "s"], 1]], 1, 0]]}});
   add("acc", {type: "geojson", data: accuracyGeo()});
+  add("area", {type: "geojson", data: areaGeo});
   add("route", {type: "geojson", data: routeGeo});
   add("sel", {type: "geojson", data: selGeo});
   if (!map.getLayer("acc-fill")) {
     map.addLayer({id: "acc-fill", type: "fill", source: "acc", paint: {"fill-color": "#007aff", "fill-opacity": .12}});
     map.addLayer({id: "acc-line", type: "line", source: "acc", paint: {"line-color": "#007aff", "line-opacity": .35, "line-width": 1}});
+    map.addLayer({id: "area-fill", type: "fill", source: "area", paint: {"fill-color": "#e0218a", "fill-opacity": ["case", ["==", ["get", "hi"], 1], .24, .06]}});
+    map.addLayer({id: "area-line", type: "line", source: "area", layout: {"line-join": "round"},
+      paint: {"line-color": "#e0218a", "line-width": ["case", ["==", ["get", "hi"], 1], 3, 1], "line-opacity": ["case", ["==", ["get", "hi"], 1], .9, .35]}});
     map.addLayer({id: "route-casing", type: "line", source: "route", layout: {"line-join": "round", "line-cap": "round"},
       paint: {"line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 6, 17, 12], "line-opacity": .95}});
     map.addLayer({id: "route-line", type: "line", source: "route", layout: {"line-join": "round", "line-cap": "round"},
@@ -817,6 +826,7 @@ function setSheetSize(s) {
 }
 function openSheet(type, html, extra = {}) {
   const prev = sheetFor;
+  if (!extra.areas) setAreaGeo(EMPTY);
   sheetFor = {type, ...extra};
   if (prev?.type === "route" && type !== "route" && !nav) clearRouteDisplay();
   const sameRoute = prev?.type === "route" && type === "route" && sheet.classList.contains("open");
@@ -829,6 +839,7 @@ function openSheet(type, html, extra = {}) {
 }
 function closeSheet() {
   const prev = sheetFor;
+  setAreaGeo(EMPTY);
   sheet.style.transform = "";
   sheet.classList.remove("open"); sheetFor = null;
   if (prev?.type === "route" && !nav) clearRouteDisplay();
@@ -1198,7 +1209,7 @@ function openSettings() {
     if (k === "all") prefs.pts = [];
     else prefs.pts = prefs.pts.includes(k) ? prefs.pts.filter(x => x !== k) : [...prefs.pts, k];
     if (prefs.pts.length === PT_KEYS.length + 1) prefs.pts = [];
-    savePrefs(); refreshData(); cityRouteCache.clear();
+    savePrefs(); refreshData();
     sheet.querySelectorAll("[data-pts]").forEach(x => x.setAttribute("aria-pressed", x.dataset.pts === "all" ? !prefs.pts.length : prefs.pts.includes(x.dataset.pts)));
     toast(prefs.pts.length ? `Showing ${INV.filter(pointsOk).length.toLocaleString()} invaders worth ${prefs.pts.map(x => x === "other" ? "other amounts" : x).join(", ")}${prefs.pts.some(x => x !== "other") ? " pts" : ""}` : "Showing all invaders");
   });
@@ -1664,46 +1675,170 @@ async function nearestStation(p) {
   } catch { return null; }
 }
 
-/* ---------- suggested routes for a city (k-means areas, computed on the phone) ---------- */
-const cityRouteCache = new Map();
-function cityRoutes(city) {
-  const key = city.name + ":" + flashed.size + ":" + prefs.pts.join();
-  if (cityRouteCache.has(key)) return cityRouteCache.get(key);
-  const cands = city.list.filter(v => flashable(v) && !flashed.has(v.id) && pointsOk(v));
-  const out = [];
-  if (cands.length >= 3) {
-    const k = Math.max(1, Math.min(16, Math.round(cands.length / 14)));
-    // farthest-point seeding, then a few k-means rounds
-    const cs = [cands.reduce((a, b) => (d(b, city.center) > d(a, city.center) ? b : a))];
-    while (cs.length < k) cs.push(cands.reduce((a, b) => (Math.min(...cs.map(c => d(c, b))) > Math.min(...cs.map(c => d(c, a))) ? b : a)));
-    let cent = cs.map(c => ({lat: c.lat, lng: c.lng})), groups;
-    for (let it = 0; it < 12; it++) {
-      groups = cent.map(() => []);
-      for (const v of cands) { let bi = 0, bd = Infinity; cent.forEach((c, i) => { const dd = d(c, v); if (dd < bd) { bd = dd; bi = i; } }); groups[bi].push(v); }
-      cent = groups.map((g, i) => g.length ? {lat: g.reduce((s, v) => s + v.lat, 0) / g.length, lng: g.reduce((s, v) => s + v.lng, 0) / g.length} : cent[i]);
-    }
-    const names = new Map();
-    groups.forEach((g, i) => {
-      if (g.length < 3) return;
-      let stops = orderStops(null, g);
-      // keep each walk under ~2½ hours
-      while (stops.length > 3 && estMin(pathLen(stops), stops.length) > 150) stops = orderStops(null, trimFarthest(stops));
-      const c = cent[i], away = d(c, city.center);
-      let name = away < 1200 || g.length === cands.length ? `Central ${city.name}` : `${cap(cardinal(bearing(city.center, c)))} ${city.name}`;
-      names.set(name, (names.get(name) || 0) + 1);
-      if (names.get(name) > 1) name += ` ${names.get(name)}`;
-      out.push({name, kind: "city", stops: stops.map(v => v.id), est: estMin(pathLen(stops), stops.length), km: pathLen(stops) * DETOUR / 1000,
-        pts: stops.reduce((s, v) => s + (v.pts || 0), 0)});
-    });
-    out.sort((a, b) => b.stops.length / b.est - a.stops.length / a.est);
-  }
-  cityRouteCache.set(key, out);
-  return out;
+/* ---------- suggested routes for a city (worked out on the phone) ----------
+   Areas come from every invader that can be flashed, flashed or not and whatever its points, so they stay the same
+   while you flash them; each route then lists only what's left. Every such invader is in exactly one area. */
+const ROUTE_LENS = [[60, "About 1 h"], [120, "About 2 h"], [240, "Half day"]];
+const cityRouteCache = new Map();   // areas, per city and route length
+const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+const centroid = g => ({lat: g.reduce((s, v) => s + v.lat, 0) / g.length, lng: g.reduce((s, v) => s + v.lng, 0) / g.length});
+/* rough walking minutes for one group of invaders, or Infinity when it clearly won't fit */
+function areaMin(g, len) {
+  if (g.length === 1) return FIND_MIN;
+  if (g.length * FIND_MIN > len || g.length > 240) return Infinity;
+  if (g.length <= 80) return estMin(pathLen(orderStops(null, g)), g.length);
+  // big groups: a nearest-neighbour path without untangling, scaled down to what untangling usually saves
+  const rest = g.slice(1); let cur = g[0], len2 = 0;
+  while (rest.length) { let bi = 0, bd = Infinity; rest.forEach((v, i) => { const dd = d(cur, v); if (dd < bd) { bd = dd; bi = i; } }); len2 += bd; cur = rest.splice(bi, 1)[0]; }
+  return estMin(len2 * .8, g.length);
 }
-function trimFarthest(stops) {
-  const c = {lat: stops.reduce((s, v) => s + v.lat, 0) / stops.length, lng: stops.reduce((s, v) => s + v.lng, 0) / stops.length};
-  const far = stops.reduce((a, b) => (d(b, c) > d(a, c) ? b : a));
-  return stops.filter(v => v !== far);
+/* split a group in two (2-means seeded by its two farthest-apart invaders; the same input always splits the same way) */
+function splitTwo(g) {
+  const c = centroid(g);
+  const a = g.reduce((x, v) => (d(v, c) > d(x, c) ? v : x));
+  const b = g.reduce((x, v) => (d(v, a) > d(x, a) ? v : x));
+  let ca = {lat: a.lat, lng: a.lng}, cb = {lat: b.lat, lng: b.lng}, A = [], B = [];
+  for (let it = 0; it < 10; it++) {
+    A = []; B = [];
+    for (const v of g) (d(v, ca) <= d(v, cb) ? A : B).push(v);
+    if (!A.length || !B.length) break;
+    ca = centroid(A); cb = centroid(B);
+  }
+  if (!A.length || !B.length) { const h = g.length >> 1; return [g.slice(0, h), g.slice(h)]; }   // all in one spot
+  return [A, B];
+}
+function cityAreas(city, len) {
+  const key = city.name + ":" + len;
+  if (cityRouteCache.has(key)) return cityRouteCache.get(key);
+  const all = city.list.filter(flashable).sort(byId);
+  // keep halving any area that doesn't fit in the time
+  let uid = 0; const done = [], todo = all.length ? [all] : [];
+  while (todo.length) {
+    const g = todo.pop(), m = areaMin(g, len);
+    if (m <= len) done.push({g, m, c: centroid(g), u: uid++}); else todo.push(...splitTwo(g));
+  }
+  // then join small areas to a neighbour while the two together still fit
+  const failed = new Set();
+  for (let merged = true; merged;) {
+    merged = false;
+    done.sort((a, b) => a.m - b.m || byId(a.g[0], b.g[0]));
+    for (const a of done) {
+      if (a.m > len * .6 && a.g.length >= 3) continue;
+      const near = done.filter(b => b !== a && !failed.has(Math.min(a.u, b.u) + "|" + Math.max(a.u, b.u)))
+        .sort((x, y) => d(x.c, a.c) - d(y.c, a.c) || byId(x.g[0], y.g[0])).slice(0, 3);
+      for (const b of near) {
+        const g = [...a.g, ...b.g].sort(byId), m = areaMin(g, len);
+        if (m <= len) { done.splice(done.indexOf(a), 1); done.splice(done.indexOf(b), 1, {g, m, c: centroid(g), u: uid++}); merged = true; break; }
+        failed.add(Math.min(a.u, b.u) + "|" + Math.max(a.u, b.u));
+      }
+      if (merged) break;
+    }
+  }
+  const areas = done.map(({g, c}) => ({c, away: d(c, city.center), ids: orderStops(null, g).map(v => v.id)}))
+    .sort((a, b) => a.away - b.away || (a.ids[0] < b.ids[0] ? -1 : 1));
+  const names = new Map();
+  areas.forEach((a, i) => {
+    const dir = cap(cardinal(bearing(city.center, a.c)));
+    a.name = i === 0 && (a.away < 1200 || areas.length === 1) ? `Central ${city.name}` : a.away < 1500 ? `${dir} central ${city.name}` : `${dir} ${city.name}`;
+  });
+  for (const a of areas) {
+    const n = (names.get(a.name) || 0) + 1; names.set(a.name, n);
+    if (n > 1) a.name += ` ${n}`;
+    a.id = `${city.code}:${len}:${a.ids[0]}:${a.ids.length}`;
+  }
+  cityRouteCache.set(key, areas);
+  return areas;
+}
+/* times checked against real streets and transport after a route was opened, so the list can show them */
+const hashStr = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+const routeTimes = (() => { const o = store.get("routeTimes", {}); return o && typeof o === "object" ? o : {}; })();
+function cityTimeKey(areaId, stops, startMode, loop) {
+  return startMode === "me" ? null : hashStr([areaId, stops.join(), startMode, loop ? 1 : 0, activeModes().slice().sort().join()].join("|"));
+}
+function rememberTime(key, min) {
+  if (!key) return;
+  delete routeTimes[key]; routeTimes[key] = Math.round(min);
+  const keys = Object.keys(routeTimes); if (keys.length > 300) keys.slice(0, keys.length - 300).forEach(k => delete routeTimes[k]);
+  store.set("routeTimes", routeTimes);
+}
+/* nearest station to where an area's route begins, remembered on the device */
+const areaStations = (() => { const o = store.get("areaStations", {}); return o && typeof o === "object" ? o : {}; })();
+async function areaStation(first) {
+  if (areaStations[first.id]) return areaStations[first.id];
+  const st = await nearestStation(first);
+  if (st) { areaStations[first.id] = {lat: st.lat, lng: st.lng, name: st.name, kind: st.kind}; store.set("areaStations", areaStations); }
+  return st;
+}
+/* the routes as they are right now: what's left in each area, with a time that counts the transport you ticked */
+function cityRoutes(city, len = prefs.routeLen) {
+  const startMode = prefs.cityStart, loop = !!prefs.loop;
+  const out = cityAreas(city, len).map(a => {
+    const stops = a.ids.filter(id => !flashed.has(id) && pointsOk(BY_ID.get(id)));
+    if (!stops.length) return null;
+    const vs = stops.map(id => BY_ID.get(id));
+    let min = 0; for (let i = 1; i < vs.length; i++) min += legMin(vs[i - 1], vs[i]);
+    if (loop && vs.length > 1) min += legMin(vs[vs.length - 1], vs[0]);
+    const station = startMode === "station" ? areaStations[stops[0]]?.name || null : null;
+    return {area: a, name: a.name, kind: "city", areaId: a.id, total: a.ids.length, stops, station,
+      est: min + vs.length * FIND_MIN, real: routeTimes[cityTimeKey(a.id, stops, startMode, loop)] || null,
+      km: pathLen(vs) * DETOUR / 1000, pts: vs.reduce((s, v) => s + (v.pts || 0), 0)};
+  }).filter(Boolean);
+  // rank per hour of the whole outing, counting ~20 minutes to get there, so a lone far-off invader doesn't come first
+  const score = r => (prefs.cityRank === "pts" ? r.pts : r.stops.length) / ((r.real || r.est) + 20);
+  return out.sort((a, b) => score(b) - score(a));
+}
+/* outline a suggested area on the map (the one under the mouse, or whose Map button was tapped) */
+function setAreaGeo(g) { areaGeo = g; map.getSource("area")?.setData(g); }
+function hull(pts) {
+  // monotone chain convex hull of [lng, lat] points
+  pts = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const p of pts) { while (lo.length > 1 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (const p of pts.reverse()) { while (up.length > 1 && cross(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  const h = lo.slice(0, -1).concat(up.slice(0, -1));
+  return [...h, h[0]];
+}
+function areaShape(ids) {
+  const pts = [];
+  for (const id of ids) {   // a ring of points 70 m round each invader gives the outline a soft edge
+    const v = BY_ID.get(id), k = Math.cos(v.lat * Math.PI / 180);
+    for (let a = 0; a < 12; a++) pts.push([v.lng + 70 * Math.sin(a * Math.PI / 6) / (111320 * k), v.lat + 70 * Math.cos(a * Math.PI / 6) / 110540]);
+  }
+  return [hull(pts)];
+}
+function showAreas(list, hi = -1) {
+  const r = list[hi];
+  setAreaGeo(r ? {type: "FeatureCollection", features: [{type: "Feature", properties: {hi: 1}, geometry: {type: "Polygon", coordinates: areaShape(r.stops)}}]} : EMPTY);
+}
+/* open a suggested route, starting where the person chose */
+async function openCityRoute(r) {
+  const mode = prefs.cityStart, loop = !!prefs.loop;
+  if (mode === "me" && !loc.me) {
+    if (!startLocation({fly: false})) { prefs.cityStart = "station"; savePrefs(); return openCityRoute(r); }
+    clearRouteDisplay();
+    openSheet("route", head(esc(r.name), "Finding you…"));
+    const once = () => { locListeners.delete(once); if (sheetFor?.type === "route" && !current) openCityRoute(r); };
+    locListeners.add(once);
+    return;
+  }
+  const keep = new Set(r.stops), ordered = r.area.ids.filter(id => keep.has(id));
+  let stops = ordered.map(id => BY_ID.get(id)), start = null, name = r.name, transit = false;
+  if (mode === "me") start = {lat: loc.me.lat, lng: loc.me.lng, label: "You"};
+  else if (mode === "station") {
+    if (!areaStations[stops[0].id]) openSheet("route", head(esc(r.name), "Finding the nearest station…"));
+    const token = openCityRoute.token = {};
+    const st = await areaStation(stops[0]);
+    if (openCityRoute.token !== token || (sheetFor?.type !== "route" && sheetFor?.type !== "routes")) return;
+    if (st) { start = {lat: st.lat, lng: st.lng, label: st.name, kind: st.kind}; name = `${r.name} from ${st.name}`; transit = true; }
+    else toast("Couldn’t find a station nearby, so this starts at the first invader.");
+  }
+  const used = mode === "station" && !start ? "first" : mode;
+  if (start) stops = orderStops(start, stops, loop);
+  else if (loop) stops = orderStops(null, stops, true);
+  const ids = stops.map(v => v.id);
+  await previewRoute({name, kind: "city", areaId: r.areaId, cityPick: r, loop, start, transit, stops: ids, removed: r.removed || 0,
+    timeKey: cityTimeKey(r.areaId, r.stops, used, loop)});
 }
 
 /* ---------- generator ---------- */
@@ -1829,6 +1964,7 @@ async function previewRoute(route) {
     if (current !== route) return;
     setRouteFeatures(routeFeatures(route));
   }
+  if (route.timeKey && w.exact && !route.transitFailed) rememberTime(route.timeKey, routeTotals(route).min);
   renderRouteSheet(route, false);
 }
 /* swap long walking legs for buses/trains where that's quicker (at most 20 look-ups per route, two at a time) */
@@ -1886,7 +2022,8 @@ function stopsHTML(route) {
     const L = route.legs?.[i - 1 + off];
     if (i - 1 + off >= 0 && L) rows.push(legHTML(L, route));
     const v = BY_ID.get(id);
-    rows.push(`<li><span class="n">${i + 1}</span><span class="id">${esc(id)}</span>${v.pts != null ? `<span>${v.pts} pts</span>` : ""}<small>${esc(v.hint || "")}</small></li>`);
+    const rm = !nav && route.stops.length > 1 ? `<button class="rm" data-rm="${esc(id)}" aria-label="Take ${esc(id)} off this route">✕</button>` : "";
+    rows.push(`<li><span class="n">${i + 1}</span><span class="id">${esc(id)}</span>${v.pts != null ? `<span>${v.pts} pts</span>` : ""}<small>${esc(v.hint || "")}</small>${rm}</li>`);
   });
   if (route.loop && route.legs?.length) rows.push(legHTML(route.legs[route.legs.length - 1], route), `<li><span class="n">⌂</span><span>Back to the start</span></li>`);
   return rows.join("");
@@ -1909,6 +2046,12 @@ function renderRouteSheet(route, loading) {
       <button class="btn ghost small" id="saveRoute" style="flex:1" ${route.savedId ? "disabled" : ""}>${route.savedId ? "Saved ✓" : "Save route"}</button>
       <button class="btn ghost small" id="mapsRoute" style="flex:1">Open in Maps</button>
     </div>
+    ${route.kind === "city" && !nav ? `
+      <span class="label">Start from</span>
+      <div class="seg" role="group" style="margin-bottom:6px">${[["station", "A station"], ["first", "First invader"], ["me", "Where I am"]]
+        .map(([k, l]) => `<button data-cs="${k}" aria-pressed="${prefs.cityStart === k}">${l}</button>`).join("")}</div>
+      <label class="tog" style="margin-bottom:10px">Loop back to the start<input type="checkbox" id="cityLoop" ${route.loop ? "checked" : ""}></label>` : ""}
+    ${route.removed ? `<p class="small">You took ${route.removed} invader${route.removed === 1 ? "" : "s"} off this route. Tap <b>Save route</b> to keep this version.</p>` : ""}
     ${route.leftOut ? `<p class="small">${route.leftOut} invader${route.leftOut === 1 ? " you’ve" : "s you’ve"} flashed since saving ${route.leftOut === 1 ? "is" : "are"} left out.</p>` : ""}
     ${t.rides ? `<p class="small">Times allow about ${WAIT_AVG} minutes of waiting for each bus or train.</p>` : ""}
     ${route.planning ? `<p class="small">Finding buses and trains for the longer legs…</p>` : ""}
@@ -1923,7 +2066,20 @@ function renderRouteSheet(route, loading) {
   const nx = $("#nextRoute"); if (nx) nx.onclick = () => generateRoute(true);
   $("#saveRoute").onclick = () => saveRoute(route);
   $("#mapsRoute").onclick = () => showExport(route);
+  sheet.querySelectorAll("[data-cs]").forEach(b => b.onclick = () => {
+    if (prefs.cityStart === b.dataset.cs) return;
+    prefs.cityStart = b.dataset.cs; savePrefs(); openCityRoute({...route.cityPick, stops: route.stops.slice(), removed: route.removed});
+  });
+  const cl = $("#cityLoop"); if (cl) cl.onchange = e => { prefs.loop = e.target.checked; savePrefs(); openCityRoute({...route.cityPick, stops: route.stops.slice(), removed: route.removed}); };
+  sheet.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => removeStop(route, b.dataset.rm));
   $("#backRoutes").onclick = () => { clearRouteDisplay(); openRoutes(route.kind === "city" ? "suggested" : route.kind === "saved" ? "saved" : "make"); };
+}
+
+/* take one invader off a route before walking or saving it */
+function removeStop(route, id) {
+  const {legs, walk, tplan, getThere, planning, transitFailed, savedId, timeKey, ...rest} = route;
+  toast(`Took ${id} off the route`);
+  previewRoute({...rest, stops: route.stops.filter(x => x !== id), removed: (route.removed || 0) + 1});
 }
 
 /* ---------- open a route in Google Maps / Apple Maps ----------
@@ -2035,15 +2191,33 @@ function openRoutes(tab = routesTab) {
     });
   } else if (tab === "suggested") {
     const list = cityRoutes(routesCity);
+    const lenSeg = `<div class="seg" role="group" aria-label="Route length" style="margin-bottom:8px">${ROUTE_LENS.map(([m, l]) => `<button data-len="${m}" aria-pressed="${prefs.routeLen === m}">${l}</button>`).join("")}</div>`;
+    const rankSeg = `<div class="seg sortseg" role="group" aria-label="Sort routes by"><button data-rank="count" aria-pressed="${prefs.cityRank === "count"}">Most invaders per hour</button><button data-rank="pts" aria-pressed="${prefs.cityRank === "pts"}">Most points per hour</button></div>`;
     openSheet("routes", head("Routes") + segs + `
-      <select class="field" id="rCity">${cities.filter(c => c.code !== "SPACE" && c.list.some(flashable)).map(c => `<option ${c === routesCity ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
-      ${list.length ? list.map((r, i) => `
-        <button class="rcard" data-i="${i}"><span class="num">${r.stops.length}</span>
-          <span class="t"><b>${esc(r.name)}</b><small>≈ ${fmtDur(r.est)} · ${r.km.toFixed(1)} km · ${r.pts} pts</small></span></button>`).join("")
+      <select class="field" id="rCity" aria-label="City">${cities.filter(c => c.code !== "SPACE" && c.list.some(flashable)).map(c => `<option ${c === routesCity ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
+      ${lenSeg}${list.length > 1 ? rankSeg : ""}
+      ${list.length ? list.map((r, i) => `<div class="srow">
+        <button class="rcard copen" data-i="${i}"><span class="num">${r.stops.length}</span>
+          <span class="t"><b>${esc(r.name)}</b><small>${r.stops.length < r.total ? `${r.stops.length} of ${r.total} left · ` : ""}${r.real ? fmtDur(r.real) : "≈ " + fmtDur(r.est)}${activeModes().length ? "" : ` · ${r.km.toFixed(1)} km`} · ${r.pts} pts${r.station ? ` · from ${esc(r.station)}` : ""}</small></span></button>
+        <button class="sbtn cmap" data-i="${i}" aria-label="Show ${esc(r.name)} on the map">Map</button></div>`).join("")
         : `<p class="hint">You’ve flashed everything that’s left here. Nice!</p>`}
-      <p class="small">Each route covers one part of the city and skips invaders you’ve already flashed. Times include about ${FIND_MIN} minutes per invader.</p>`);
+      <p class="small">Every invader you haven’t flashed here is on exactly one route, and the areas stay the same as you flash them. Times include about ${FIND_MIN} minutes per invader${activeModes().length ? " and the transport you ticked in Make my own" : ""}. A time with ≈ is a rough guess; once you’ve opened a route it shows the real one.</p>`, {areas: true});
+    showAreas(list);
     $("#rCity").onchange = e => { routesCity = cities.find(c => c.name === e.target.value); openRoutes("suggested"); };
-    sheet.querySelectorAll(".rcard").forEach(b => b.onclick = () => { const r = list[+b.dataset.i]; previewRoute({...r, start: null}); });
+    sheet.querySelectorAll("[data-len]").forEach(b => b.onclick = () => { prefs.routeLen = +b.dataset.len; savePrefs(); openRoutes("suggested"); });
+    sheet.querySelectorAll("[data-rank]").forEach(b => b.onclick = () => { prefs.cityRank = b.dataset.rank; savePrefs(); openRoutes("suggested"); });
+    sheet.querySelectorAll(".copen").forEach(b => {
+      const i = +b.dataset.i;
+      b.onclick = () => openCityRoute(list[i]);
+      b.onpointerenter = b.onfocus = () => showAreas(list, i);
+      b.onpointerleave = b.onblur = () => showAreas(list);
+    });
+    sheet.querySelectorAll(".cmap").forEach(b => b.onclick = () => {
+      const r = list[+b.dataset.i]; showAreas(list, +b.dataset.i);
+      const bb = new maplibregl.LngLatBounds(); r.stops.forEach(id => { const v = BY_ID.get(id); bb.extend([v.lng, v.lat]); });
+      setSheetSize("half");
+      map.fitBounds(bb, {padding: {top: 90, bottom: Math.round(innerHeight * .5), left: 40, right: 70}, maxZoom: 16, duration: 800});
+    });
   } else {
     openSheet("routes", head("Routes") + segs + `
       <span class="label">How long have you got?</span>
@@ -2054,7 +2228,7 @@ function openRoutes(tab = routesTab) {
       <span class="label">How can you get between invaders?</span>
       <p class="small" style="margin:0 0 8px">Walking is always included. Also use:</p>
       <div class="modes">${MODES.map(m => `<label><input type="checkbox" data-tmode="${m.k}" ${prefs.modes.includes(m.k) ? "checked" : ""}>${m.label}</label>`).join("")}</div>
-      <p class="small" style="margin:0 0 12px">Tick what you’re happy to use. Every leg then says which bus or train to catch, where from and where to get off. This also applies to suggested routes and ones you pick.</p>
+      <p class="small" style="margin:0 0 12px">Tick what you’re happy to use. Every leg then says which bus or train to catch, where from and where to get off. Suggested routes and ones you pick use these too: the times in the Suggested list count them, and opening a route plans each bus or train.</p>
       <label class="tog" style="margin-bottom:14px">Loop back to where I started<input type="checkbox" id="loopTog" ${prefs.loop ? "checked" : ""}></label>
       <div class="actions"><button class="btn primary" id="genGo">Generate route</button></div>
       <p class="small" style="margin:10px 0 18px">Skips invaders you’ve flashed. Tap “Next area” on a route you don’t like to get one somewhere else. “Somewhere new” starts you at a station in a busy area. The loop setting also applies when you pick invaders yourself.</p>
@@ -2572,8 +2746,17 @@ function showInstall() {
 }
 /* "What's new" — shown once to people who used the app before this update.
    For a future update: change WHATS_NEW_ID and the list below, and everyone sees it once more. */
-const WHATS_NEW_ID = "2.8";
+const WHATS_NEW_ID = "2.9";
 const WHATS_NEW = [
+  ["🧩", "No invader left out", "Suggested routes now cover every invader you haven’t flashed in a city, each on exactly one route."],
+  ["📌", "Areas that stay put", "Suggested areas no longer reshuffle as you flash. Each one shows how many are left, like “6 of 14 left”."],
+  ["🚉", "Start at a station", "Suggested routes start at the nearest station, the first invader or where you are, and can loop back to the start."],
+  ["⏱️", "Choose how long", "Pick routes of about 1 hour, 2 hours or half a day, and sort them by invaders or points per hour."],
+  ["✅", "Truer times", "List times count the transport you ticked, and show the real time once you’ve opened a route."],
+  ["🗺️", "See each area", "Tap Map next to a suggested route to see its area outlined on the map."],
+  ["✕", "Drop a stop", "Take any invader off a route before you start or save it."]
+];
+const WHATS_NEW_28 = [
   ["🗺️", "Open routes in Maps", "Any route can now open in Google Maps or Apple Maps, as a whole route or leg by leg, walking, cycling or by public transport."],
   ["👾", "Icons that show the state", "Damaged invaders look broken, destroyed ones are a crumpled heap, hidden ones are hollow, and ones you’ve flashed get a tick."],
   ["🎯", "Filter by points", "In the menu, choose to see only invaders worth 10, 20, 30, 40, 50 or 100 points."],
@@ -2583,25 +2766,15 @@ const WHATS_NEW = [
   ["🚆", "Simpler transport list", "Pick buses, trains and more from a plain list in Routes → Make my own."],
   ["⏱️", "Steadier travel times", "Times now allow an average 5 minute wait for each bus or train, instead of using live timetables."]
 ];
-const WHATS_NEW_EARLIER = [
-  ["🚌", "Buses, trains and more", "In Routes → Make my own, tick the transport you’re happy to use. Every leg tells you which bus or train to catch, where from and where to get off."],
-  ["👀", "Walk-past alerts", "Walk near an invader you haven’t flashed and the app tells you, so you don’t miss it. Works while the app is open."],
-  ["📷", "Photos on the wall", "Tap an invader, then Photos, to see what it looks like where it is."],
-  ["📍", "Copy location", "Copy an invader’s exact location to paste into Maps or send to a friend."],
-  ["🔗", "Share", "Send Invader Radar to friends from the Share button in the menu."],
-  ["🗺️", "Less bunched up", "Invaders now show one by one as soon as you zoom in a little."],
-  ["☰", "New menu button", "Settings, import and backup now live behind the three lines at the top right."],
-  ["🔆", "Keep the screen on", "A new switch in the menu stops your phone going to sleep while you hunt."]
-];
 function showWhatsNew() {
-  const missed26 = store.get("whatsNewSeen", null) !== "2.6" && store.get("introSeen", false);
+  const missed28 = store.get("whatsNewSeen", null) !== "2.8" && store.get("introSeen", false);
   const li = ([i, h, s]) => `<li><span class="wi" aria-hidden="true">${i}</span><div><b>${h}</b><span>${s}</span></div></li>`;
   const card = openModal(`
     ${bigIcon("", "#1a1528")}
     <span class="wn-tag">NEW IN ${esc(window.APP_VERSION)}</span>
     <h3>What’s new in Invader Radar</h3>
     <ul class="wn-list">${WHATS_NEW.map(li).join("")}</ul>
-    ${missed26 ? `<p class="label" style="margin:0 0 4px">Also new recently</p><ul class="wn-list">${WHATS_NEW_EARLIER.map(li).join("")}</ul>` : ""}
+    ${missed28 ? `<p class="label" style="margin:0 0 4px">Also new recently</p><ul class="wn-list">${WHATS_NEW_28.map(li).join("")}</ul>` : ""}
     <div class="actions"><button class="btn primary" id="wnOk">Let’s go</button></div>`, () => store.set("whatsNewSeen", WHATS_NEW_ID));
   card.querySelector(".modal-ico").appendChild(drawInvader(document.createElement("canvas"), "#e0218a", {scale: 4, outline: null}));
   $("#wnOk").onclick = () => { store.set("whatsNewSeen", WHATS_NEW_ID); closeModal(); };
