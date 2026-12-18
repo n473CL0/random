@@ -57,7 +57,8 @@ window.addEventListener("unhandledrejection", function (e) { showFatal("Somethin
   --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
   --kb:0px; --vvh:100vh; --ring:rgba(255,255,255,.9);
   /* floating tab bar; the search bar and panels sit just above it */
-  --tb-h:64px; --tb-bottom:max(10px, calc(var(--sab) - 8px)); --tb-top:calc(var(--tb-bottom) + var(--tb-h) + 10px);
+  --tb-h:56px; --tb-bottom:max(6px, calc(var(--sab) - 4px)); --tb-top:calc(var(--tb-bottom) + var(--tb-h) + 8px);
+  --dock-top:calc(var(--tb-top) + 66px);
   /* scrolling panels are 99.5% opaque: a fully opaque scroller over the map makes Chrome skip painting
      a strip of the map above it. Nobody can see the difference. */
   --bg-scroll:rgba(255,255,255,.995);
@@ -89,27 +90,44 @@ button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,te
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.5 1.5l9 9M10.5 1.5l-9 9' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
           mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.5 1.5l9 9M10.5 1.5l-9 9' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
 
-/* ---------- tab bar along the bottom, like the current Claude and ChatGPT apps ---------- */
-#tabwrap{position:fixed;z-index:14;left:calc(var(--sal) + 14px);right:calc(var(--sar) + 14px);bottom:var(--tb-bottom);max-width:440px;margin:0 auto}
-#tabbar{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;height:var(--tb-h);padding:5px;border-radius:var(--pill);touch-action:none}
-.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:var(--pill);color:var(--ink-2);
-  font-size:11px;font-weight:600;letter-spacing:.01em;transition:background .15s,color .15s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.tab svg{width:22px;height:22px}
-.tab .pxi{width:22px;height:22px}
+/* ---------- tab bar: three icon-only tabs on a solid tray, like the current ChatGPT app ---------- */
+#tray{position:fixed;z-index:4;left:0;right:0;bottom:0;height:calc(var(--tb-top) + 34px);pointer-events:none;
+  background:linear-gradient(to bottom,transparent,var(--canvas) 40px)}
+#tabwrap{position:fixed;z-index:14;left:calc(var(--sal) + 14px);right:calc(var(--sar) + 14px);bottom:var(--tb-bottom);max-width:400px;margin:0 auto}
+#tabbar{display:flex;justify-content:space-around;height:var(--tb-h);touch-action:none}
+.tab{flex:0 0 76px;display:grid;place-items:center;border-radius:var(--pill);color:var(--ink-2);transition:background .15s,color .15s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tab[hidden]{display:none}
+.tab svg{width:26px;height:26px}
+.tab .pxi{width:28px;height:28px}
 .tab[aria-current=page]{background:var(--fill-2);color:var(--pink-text)}
+.tab[aria-current=page] .f{fill:currentColor}
 .tab.scrub{background:var(--fill)}
-body.selecting #tabwrap,body.navving #tabwrap,body.typing #tabwrap{display:none}
+body.selecting #tabwrap,body.navving #tabwrap,body.typing #tabwrap,
+body.selecting #tray,body.navving #tray{display:none}
+/* round buttons in the top corners: progress (left) and map style (right) */
+.corner{position:fixed;z-index:6;top:calc(var(--sat) + 12px);width:52px;height:52px;border-radius:50%;display:grid;place-items:center;
+  background:var(--bg);border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.06);color:var(--ink)}
+.corner svg{width:24px;height:24px}
+#layersBtn{right:calc(var(--sar) + 12px)}
+#progBtn{left:calc(var(--sal) + 12px)}
+#progBtn svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#progBtn circle{fill:none;stroke-width:4}
+#progBtn .ring-bg{stroke:var(--fill-2)}
+#progBtn .ring{stroke:var(--pink);stroke-linecap:round;stroke-dasharray:var(--p,0) 100;transition:stroke-dasharray .4s}
+#progBtn b{position:relative;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+body.navving .corner,body.selecting .corner{display:none}
 
 /* ---------- the search bar, sitting above the tabs like a chat composer ---------- */
 #dock{position:fixed;z-index:5;left:calc(var(--sal) + 14px);right:calc(var(--sar) + 14px);bottom:max(var(--tb-top), calc(var(--kb) + 10px));
   max-width:560px;margin:0 auto}
-body.typing #dock{bottom:calc(max(var(--sab), 10px) + var(--kb))}
+body.typing #dock{bottom:calc(max(var(--sab), 10px) + var(--kb));z-index:13}
 body.selecting #dock,body.navving #dock{display:none}
 @media (min-width:700px){body:has(#sheet.open) #dock{left:calc(var(--sal) + 446px)}}
 #top{position:relative}
 #searchbar{display:flex;align-items:center;gap:4px;min-height:58px;padding:6px 6px 6px 16px;border-radius:var(--pill)}
 #searchbar .brand{display:grid;place-items:center;color:var(--ink-2)}
 #searchbar .brand svg{width:20px;height:20px}
+#q:placeholder-shown{text-align:center}
 #q{flex:1;min-width:0;height:44px;padding:0 6px;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);outline:none}
 #q::-webkit-search-cancel-button,#q::-webkit-search-decoration{-webkit-appearance:none;display:none}
 #q::placeholder{color:var(--ink-2)}
@@ -131,32 +149,46 @@ body.selecting #dock,body.navving #dock{display:none}
 .row .ico{width:30px;height:24px;flex:none;image-rendering:pixelated}
 .sect{padding:12px 18px 4px;font-size:12px;color:var(--ink-2);font-weight:600}
 
-/* ---------- the You tab: progress and everything else ---------- */
+/* ---------- More: a grid of squircle cards, like ChatGPT's More tab ---------- */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
+.card{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-height:112px;padding:16px;
+  background:var(--raised);border:1px solid var(--line);text-align:left;color:inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.card b{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.card small{display:block;color:var(--ink-2);font-size:13px;margin-top:2px}
+.card .ci{width:38px;height:38px;display:grid;place-items:center;background:var(--charcoal);color:var(--pink)}
+.card .ci svg{width:21px;height:21px}
+.card .pinned{position:absolute;top:14px;right:14px;font-size:11px;font-weight:700;color:var(--pink-text)}
+.card:active{transform:scale(.98)}
 .me-card{padding:16px;border-radius:var(--r-md);background:var(--fill);margin:14px 0 6px}
 .me-card .big{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
 .me-card .big span{font-size:15px;font-weight:500;color:var(--ink-2);letter-spacing:0}
 .me-card small{display:block;color:var(--ink-2);font-size:13px;margin-top:8px}
-.me-sect{padding:14px 0 4px;font-size:12px;font-weight:600;color:var(--ink-2)}
-.me-list{margin:0 -10px}
-.me-item{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 10px;border-radius:14px;font-size:15px;font-weight:500;text-align:left;color:inherit;text-decoration:none}
-.me-item:hover,.me-item:active{background:var(--fill)}
-.me-item svg{width:20px;height:20px;flex:none;color:var(--ink-2)}
-.me-item .chev{margin-left:auto;width:16px;height:16px;opacity:.6}
-.me-foot{padding:14px 0 0;font-size:12px;color:var(--ink-2)}
+.me-foot{padding:10px 0 0;font-size:12.5px;color:var(--ink-2);line-height:1.5}
+.cityrow{display:flex;align-items:center;gap:12px;width:100%;padding:11px 0;border-bottom:1px solid var(--line);text-align:left}
+.cityrow:last-child{border-bottom:0}
+.cityrow .t{flex:1;min-width:0}
+.cityrow b{display:block;font-size:15px;font-weight:600}
+.cityrow .bar{margin-top:6px;height:4px}
+.cityrow .n{font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* nearby: flash straight from the list */
+.near li{display:flex;align-items:center}
+.near li .nrow{flex:1;min-width:0}
+.nflash{flex:none;width:44px;height:44px;margin-right:16px;display:grid;place-items:center;background:var(--pink-soft);color:var(--pink-text)}
+.nflash svg{width:20px;height:20px}
 
 /* ---------- toast ---------- */
 #toast{position:fixed;z-index:30;left:50%;top:calc(var(--sat) + 16px);transform:translate(-50%,-8px);opacity:0;pointer-events:none;
-  padding:10px 18px;border-radius:var(--pill);font-size:14px;font-weight:500;transition:.25s;max-width:calc(100vw - 96px);text-align:center;
+  padding:10px 18px;border-radius:var(--pill);font-size:14px;font-weight:500;transition:.25s;max-width:calc(100vw - 150px);text-align:center;
   background:var(--ink-btn);color:var(--on-ink-btn);border:0}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* ---------- bottom sheet ---------- */
-#sheet{position:fixed;z-index:12;left:calc(var(--sal) + 8px);right:calc(var(--sar) + 8px);bottom:var(--tb-top);max-width:480px;margin:0 auto;
-  border-radius:var(--r-lg);padding:8px 20px 18px;transform:translateY(calc(100% + var(--tb-top) + 60px));
-  transition:transform .32s cubic-bezier(.2,.9,.25,1),max-height .3s ease;max-height:min(78vh,calc(100vh - var(--sat) - var(--tb-top) - 16px));overflow:auto;overscroll-behavior:contain;
+#sheet{position:fixed;z-index:12;left:calc(var(--sal) + 8px);right:calc(var(--sar) + 8px);bottom:var(--dock-top);max-width:480px;margin:0 auto;
+  border-radius:var(--r-lg);padding:8px 20px 18px;transform:translateY(calc(100% + var(--dock-top) + 60px));
+  transition:transform .32s cubic-bezier(.2,.9,.25,1),max-height .3s ease;max-height:min(78vh,calc(100vh - var(--sat) - var(--dock-top) - 76px));overflow:auto;overscroll-behavior:contain;
   border:1px solid var(--line);box-shadow:var(--shadow);background:var(--bg-scroll)}
-#sheet.half{max-height:min(44vh,520px)}
-#sheet.peek{max-height:236px;overflow:hidden}
+#sheet.half{max-height:min(40vh,480px)}
+#sheet.peek{max-height:220px;overflow:hidden}
 #sheet.open{transform:none}
 body.navving #sheet,body.selecting #sheet{bottom:calc(var(--sab) + 8px)}
 @media (min-width:700px){#sheet{left:calc(var(--sal) + 12px);right:auto;width:420px;margin:0}}
@@ -188,8 +220,9 @@ body.navving #sheet,body.selecting #sheet{bottom:calc(var(--sab) + 8px)}
 .act:hover{background:var(--fill-2)}
 .act svg{width:22px;height:22px}
 .near{list-style:none;margin:0 -20px;padding:0}
-.near li button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 20px;text-align:left}
-.near li button:hover{background:var(--fill)}
+.near li .nrow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 8px 10px 20px;text-align:left}
+.near .nrow .t{flex:1;min-width:0}
+.near li .nrow:hover{background:var(--fill)}
 .near .arrow{width:24px;height:24px;color:var(--pink-text);flex:none}
 .near .d{margin-left:auto;font-size:14px;font-weight:600;color:var(--ink-2);white-space:nowrap}
 .seg{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:2px;padding:3px;border-radius:var(--pill);background:var(--fill-2);margin-bottom:16px}
@@ -300,7 +333,8 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 #tour.on{display:block}
 #tour svg{position:absolute;inset:0}
 #modal.tour{background:transparent;align-items:flex-start;padding-top:calc(var(--sat) + 68px)}
-#modal.tour .card{max-height:calc(100vh - var(--sat) - var(--tb-top) - 150px)}
+#modal.tour{padding-top:calc(var(--sat) + 80px)}
+#modal.tour .card{max-height:calc(100vh - var(--sat) - var(--dock-top) - 110px)}
 .tring{position:absolute;border:3px solid var(--pink);border-radius:var(--pill);box-shadow:0 0 0 4px rgba(255,68,233,.25);animation:tpulse 1.6s ease-in-out infinite}
 @keyframes tpulse{50%{box-shadow:0 0 0 10px rgba(255,68,233,0)}}
 .tlabel{position:absolute;background:var(--charcoal);color:#fff;font-size:14px;font-weight:600;line-height:1.25;padding:8px 12px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:58vw}
@@ -316,6 +350,9 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 .btnlist .bi{width:38px;height:38px;border-radius:12px;background:var(--fill-2);display:grid;place-items:center;flex:none;color:var(--ink)}
 .btnlist .bi svg{width:20px;height:20px}
 .btnlist .bi.blue{color:var(--pink-text)}
+.btnlist li b{display:block;font-size:15px}
+.btnlist li>span:last-child{font-size:14px;line-height:1.35;color:var(--ink-2)}
+.btnlist li>span:last-child b{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.tring{animation:none}}
 /* solid strip behind the status bar, so the map doesn't fade under it.
    The installed app has white status-bar text, so there the strip is charcoal. */
@@ -395,8 +432,9 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 @keyframes halo{0%{transform:scale(1);opacity:.4}100%{transform:scale(3.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){.me-halo{animation:none;opacity:.15;transform:scale(1.8)}#sheet,.btn,.tab{transition:none}}
 /* map controls: compass up top, attribution clear of the dock */
-.maplibregl-ctrl-top-right{top:calc(var(--sat) + 4px);right:var(--sar)}
-.maplibregl-ctrl-bottom-right{bottom:calc(var(--tb-top) + 66px)}
+.maplibregl-map .maplibregl-ctrl-top-right{top:calc(var(--sat) + 70px);right:calc(var(--sar) + 12px)}
+.maplibregl-ctrl-top-right .maplibregl-ctrl{margin:0}
+.maplibregl-ctrl-bottom-right{bottom:calc(var(--dock-top) + 4px)}
 body.navving .maplibregl-ctrl-bottom-right,body.selecting .maplibregl-ctrl-bottom-right{bottom:var(--sab)}
 .maplibregl-ctrl-group{border-radius:var(--pill) !important;overflow:hidden;box-shadow:var(--shadow) !important}
 .maplibregl-ctrl-attrib{font-size:10px}
@@ -411,20 +449,24 @@ body.navving .maplibregl-ctrl-bottom-right,body.selecting .maplibregl-ctrl-botto
 #sheet,#modal .card{--sq:40px}
 #selbar,#nav{--sq:36px}
 #results,#passby{--sq:30px}
-.act,.me-card,.note,.modes label,.photos img{--sq:24px}
+.act,.me-card,.note,.modes label,.photos img,.card{--sq:26px}
+.card .ci,.nflash{--sq:14px}
 select.field,textarea.field,input.field,.me-item{--sq:18px}
 .modal-ico{--sq:20px}
 .rcard .num,.wn-list .wi,.btnlist .bi,.tlabel{--sq:14px}
 .cl{--sq:13px}
 #modal li::before,.stoplist li .n,.stopm{--sq:9px}
 #tabbar,#searchbar,#toast,.btn,.seg,.ptchips button,.chips button,.chip,.sbtn,.wn-tag,.tab,.seg button,#sheet,#modal .card,#selbar,#nav,#results,#passby,.act,.me-card,.note,.modes label,.photos img,select.field,textarea.field,input.field,.me-item,.modal-ico,.rcard .num,.wn-list .wi,.btnlist .bi,.tlabel,.cl,#modal li::before,.stoplist li .n,.stopm{border-radius:min(var(--sq),999px)}
+.card,.card .ci,.nflash{border-radius:min(var(--sq),999px)}
 @supports (corner-shape:squircle){
   #tabbar,#searchbar,#toast,.btn,.seg,.ptchips button,.chips button,.chip,.sbtn,.wn-tag,.tab,.seg button,#sheet,#modal .card,#selbar,#nav,#results,#passby,.act,.me-card,.note,.modes label,.photos img,select.field,textarea.field,input.field,.me-item,.modal-ico,.rcard .num,.wn-list .wi,.btnlist .bi,.tlabel,.cl,#modal li::before,.stoplist li .n,.stopm{corner-shape:squircle}
+  .card,.card .ci,.nflash{corner-shape:squircle}
 }
 @supports (not (corner-shape:squircle)) and (-webkit-mask-box-image:none){
   #tabbar,#searchbar,#toast,.btn,.seg,.ptchips button,.chips button,.chip,.sbtn,.wn-tag,.tab,.seg button,#sheet,#modal .card,#selbar,#nav,#results,#passby,.act,.me-card,.note,.modes label,.photos img,select.field,textarea.field,input.field,.me-item,.modal-ico,.rcard .num,.wn-list .wi,.btnlist .bi{border-radius:0;box-shadow:none;border-color:transparent;
     -webkit-mask-box-image-source:var(--sq-img);-webkit-mask-box-image-slice:48 fill;-webkit-mask-box-image-width:var(--sq);-webkit-mask-box-image-outset:0;-webkit-mask-box-image-repeat:stretch}
-  #tabwrap,#dock{filter:drop-shadow(0 4px 14px rgba(0,0,0,.14))}
+  .card,.card .ci,.nflash{border-radius:0;border-color:transparent;-webkit-mask-box-image-source:var(--sq-img);-webkit-mask-box-image-slice:48 fill;-webkit-mask-box-image-width:var(--sq);-webkit-mask-box-image-outset:0;-webkit-mask-box-image-repeat:stretch}
+  #dock{filter:drop-shadow(0 4px 14px rgba(0,0,0,.14))}
   #sheet.open,#selbar,#nav,#passby{outline:0}
 }
 </style>
@@ -444,11 +486,14 @@ select.field,textarea.field,input.field,.me-item{--sq:18px}
   </div>
 </div>
 
-<div id="tabwrap"><nav id="tabbar" class="glass" aria-label="Sections">
-  <button class="tab" id="tabMap" data-tab="map" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></svg><span>Map</span></button>
-  <button class="tab" id="nearBtn" data-tab="near"><svg class="pxi" viewBox="0 0 11 8" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1H2zM8 0h1v1H8zM3 1h1v1H3zM7 1h1v1H7zM2 2h7v1H2zM1 3h2v1H1zM4 3h3v1H4zM8 3h2v1H8zM0 4h11v1H0zM0 5h1v2H0zM2 5h7v1H2zM10 5h1v2h-1zM2 6h1v1H2zM8 6h1v1H8zM3 7h2v1H3zM6 7h2v1H6z"/></svg><span>Nearby</span></button>
-  <button class="tab" id="routesBtn" data-tab="routes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.8"/></svg><span>Routes</span></button>
-  <button class="tab" id="settingsBtn" data-tab="you"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4.2-5.3 7.5-5.3s6.3 1.7 7.5 5.3"/></svg><span>You</span></button>
+<div id="tray" aria-hidden="true"></div>
+<button id="progBtn" class="corner" aria-label="Your collection"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" class="ring-bg"/><circle cx="26" cy="26" r="22" class="ring" pathLength="100"/></svg><b id="progNum">0</b></button>
+<button id="layersBtn" class="corner" aria-label="Map style and filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/></svg></button>
+<div id="tabwrap"><nav id="tabbar" aria-label="Sections">
+  <button class="tab" id="tabMap" data-tab="map" aria-label="Map" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="f" d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></svg></button>
+  <button class="tab" id="nearBtn" data-tab="near" aria-label="Nearby invaders"><svg class="pxi" viewBox="0 0 11 8" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1H2zM8 0h1v1H8zM3 1h1v1H3zM7 1h1v1H7zM2 2h7v1H2zM1 3h2v1H1zM4 3h3v1H4zM8 3h2v1H8zM0 4h11v1H0zM0 5h1v2H0zM2 5h7v1H2zM10 5h1v2h-1zM2 6h1v1H2zM8 6h1v1H8zM3 7h2v1H3zM6 7h2v1H6z"/></svg></button>
+  <button class="tab" id="pinBtn" data-tab="pin" hidden></button>
+  <button class="tab" id="moreBtn" data-tab="more" aria-label="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle class="f" cx="7.5" cy="7.5" r="3.2"/><circle class="f" cx="16.5" cy="7.5" r="3.2"/><circle class="f" cx="7.5" cy="16.5" r="3.2"/><circle class="f" cx="16.5" cy="16.5" r="3.2"/></svg></button>
 </nav></div>
 
 <div id="toast" class="glass" role="status" aria-live="polite"></div>
@@ -790,6 +835,7 @@ function addLayers() {
 function refreshData() {
   resetClusters();
   map.getSource("inv")?.setData(buildGeoJSON());
+  if (typeof updateProg === "function") updateProg();
 }
 /* focus mode: show every invader unclustered and fade the ones that aren't on the route */
 function setFocus(ids) {
@@ -1208,7 +1254,7 @@ if (prefs.locationOn) startLocation({fly: !hash.lat});
 /* ================= nearby ================= */
 function openNearby() {
   if (!loc.me) {
-    openSheet("near", head("Nearby invaders", "Closest mosaics you haven’t flashed yet.") +
+    openSheet("near", head("Nearby", "The closest invaders you haven’t flashed, with arrows that point the way.") +
       (loc.waiting ? `<p class="hint">Finding you…</p>` : `<div class="actions"><button class="btn blue" id="nearLoc">Use my location</button></div>`));
     const b = $("#nearLoc");
     if (b) b.onclick = () => { if (startLocation({fly: false})) openNearby(); };
@@ -1217,13 +1263,19 @@ function openNearby() {
   const list = INV.filter(v => (flashable(v) || v.s === 4) && !flashed.has(v.id) && pointsOk(v))
     .map(v => ({v, d: distM(loc.me, v)})).sort((a, b) => a.d - b.d).slice(0, 25);
   const h = loc.headingLive ? loc.heading ?? 0 : 0;
-  openSheet("near", head("Nearby invaders", "Closest mosaics you haven’t flashed yet.") + `
+  openSheet("near", head("Nearby", "The closest invaders you haven’t flashed. Arrows point the way.") + `
     <ul class="near">${list.map(({v, d}) => `
-      <li><button data-id="${esc(v.id)}">
+      <li><button class="nrow" data-id="${esc(v.id)}">
         <svg class="arrow" viewBox="0 0 24 24" style="transform:rotate(${(bearing(loc.me, v) - h).toFixed(0)}deg)"><path fill="currentColor" d="M12 3l6 17-6-4-6 4z"/></svg>
         <span class="t"><b class="px">${esc(v.id)}</b><br><small style="color:var(--ink-2)">${esc(v.city)}${v.pts != null ? ` · ${v.pts} pts` : ""}</small></span>
-        <span class="d">${fmtDist(d)}</span></button></li>`).join("")}</ul>`);
-  sheet.querySelectorAll(".near button").forEach(b => b.onclick = () => openInvader(BY_ID.get(b.dataset.id)));
+        <span class="d">${fmtDist(d)}</span></button>
+        <button class="nflash" data-flash="${esc(v.id)}" aria-label="Mark ${esc(v.id)} as flashed">${TAB_ICON.check}</button></li>`).join("")}</ul>
+    <p class="me-foot">Tap ✓ when you’ve flashed one. The list follows you as you walk.</p>`);
+  sheet.querySelectorAll(".near .nrow").forEach(b => b.onclick = () => openInvader(BY_ID.get(b.dataset.id)));
+  sheet.querySelectorAll("[data-flash]").forEach(b => b.onclick = () => {
+    const id = b.dataset.flash; setFlashed(id, true); navigator.vibrate?.(15);
+    toast(`${id} flashed 👾`); openNearby();
+  });
 }
 let nearRefresh = 0;
 locListeners.add(first => {
@@ -1232,10 +1284,9 @@ locListeners.add(first => {
 $("#nearBtn").onclick = () => sheetFor?.type === "near" ? closeSheet() : openNearby();
 
 /* ================= settings ================= */
-function openSettings() {
-  const total = INV.filter(flashable).length;
-  const done = INV.filter(v => flashed.has(v.id)).length;
-  openSheet("settings", head("Map & settings") + `
+function openSettings(part = "app") {
+  const isMap = part === "map";
+  openSheet(isMap ? "mapopts" : "settings", head(isMap ? "Map" : "Settings") + (isMap ? `
     <div class="seg" role="group" aria-label="Map style">
       ${Object.entries(STYLES).map(([k, s]) => `<button data-style="${k}" aria-pressed="${prefs.style === k}">${s.label}</button>`).join("")}
     </div>
@@ -1245,15 +1296,11 @@ function openSettings() {
     <div class="ptchips" role="group" aria-label="Filter by points">${["all", ...PT_KEYS, "other"].map(k =>
       `<button data-pts="${k}" aria-pressed="${k === "all" ? !prefs.pts.length : prefs.pts.includes(k)}">${k === "all" ? "All" : k === "other" ? "Other" : k + " pts"}</button>`).join("")}</div>
     <p class="small" style="margin:0 0 4px">Also used for routes and the nearby list.</p>
+    <div class="legend">${S_NAME.map((n, i) => `<span data-l="${i}">${n}</span>`).join("")}<span data-l="f">Flashed</span></div>` : `
     <label class="tog">Speak directions out loud<input type="checkbox" id="tVoice" ${prefs.voice ? "checked" : ""}></label>
     <label class="tog">Tell me when I walk past an invader<input type="checkbox" id="tDetect" ${prefs.detector ? "checked" : ""}></label>
     <label class="tog">Keep the screen on while the app is open<input type="checkbox" id="tAwake" ${prefs.awake ? "checked" : ""}></label>
     <p class="small" style="margin:8px 0 12px">${IS_IOS ? "iPhone only lets websites use your location while they’re open on screen, so walk-past alerts work while Invader Radar is open. Keeping the screen on helps." : "Walk-past alerts work while Invader Radar is open on screen."}</p>
-    <div class="legend">${S_NAME.map((n, i) => `<span data-l="${i}">${n}</span>`).join("")}<span data-l="f">Flashed</span></div>
-    <div class="progress">
-      <div class="big">${done.toLocaleString()} <span style="font-size:16px;color:var(--ink-2)">flashed</span></div>
-      <div class="bar"><i style="width:${Math.min(100, done / total * 100).toFixed(1)}%"></i></div>
-    </div>
     <p class="label">Your flashed list</p>
     <div class="actions" style="margin-bottom:16px">
       <button class="btn ghost" id="exp">Back up</button>
@@ -1268,7 +1315,7 @@ function openSettings() {
       Bus and train times from <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous and its data sources</a>.
       Photos from Wikimedia Commons and Wikidata contributors.
       Made by <a href="https://github.com/lfairclo" target="_blank" rel="noopener">lfairclo</a>.
-      Not affiliated with Invader or Flash Invaders. Your flashed list is saved on this device. Version ${window.APP_VERSION}.</p>`);
+      Not affiliated with Invader or Flash Invaders. Your flashed list is saved on this device. Version ${window.APP_VERSION}.</p>`));
   sheet.querySelectorAll(".legend span").forEach(sp => {
     const l = sp.dataset.l;
     sp.prepend(drawInvader(document.createElement("canvas"), S_COLOR[l === "f" ? 0 : +l], {scale: 3, alpha: l === "f" ? .38 : 1, outline: null, glyph: GLYPHS[l === "f" ? 0 : +l], tick: l === "f"}));
@@ -1279,8 +1326,8 @@ function openSettings() {
     map.setStyle(STYLES[prefs.style].style);
     sheet.querySelectorAll("[data-style]").forEach(x => x.setAttribute("aria-pressed", x === b));
   });
-  $("#tDes").onchange = e => { prefs.hideDestroyed = e.target.checked; savePrefs(); refreshData(); };
-  $("#tFl").onchange = e => { prefs.hideFlashed = e.target.checked; savePrefs(); refreshData(); };
+  if ($("#tDes")) $("#tDes").onchange = e => { prefs.hideDestroyed = e.target.checked; savePrefs(); refreshData(); };
+  if ($("#tFl")) $("#tFl").onchange = e => { prefs.hideFlashed = e.target.checked; savePrefs(); refreshData(); };
   sheet.querySelectorAll("[data-pts]").forEach(b => b.onclick = () => {
     const k = b.dataset.pts;
     if (k === "all") prefs.pts = [];
@@ -1290,20 +1337,18 @@ function openSettings() {
     sheet.querySelectorAll("[data-pts]").forEach(x => x.setAttribute("aria-pressed", x.dataset.pts === "all" ? !prefs.pts.length : prefs.pts.includes(x.dataset.pts)));
     toast(prefs.pts.length ? `Showing ${INV.filter(pointsOk).length.toLocaleString()} invaders worth ${prefs.pts.map(x => x === "other" ? "other amounts" : x).join(", ")}${prefs.pts.some(x => x !== "other") ? " pts" : ""}` : "Showing all invaders");
   });
-  $("#tVoice").onchange = e => { setVoice(e.target.checked); if (nav) renderNav(); };
-  $("#tDetect").onchange = e => { prefs.detector = e.target.checked; savePrefs(); if (prefs.detector && !loc.watchId) startLocation({fly: false}); };
-  $("#tAwake").onchange = e => { prefs.awake = e.target.checked; savePrefs(); syncAwake(); };
-  $("#impBtn2") && 0;
+  if ($("#tVoice")) $("#tVoice").onchange = e => { setVoice(e.target.checked); if (nav) renderNav(); };
+  if ($("#tDetect")) $("#tDetect").onchange = e => { prefs.detector = e.target.checked; savePrefs(); if (prefs.detector && !loc.watchId) startLocation({fly: false}); };
+  if ($("#tAwake")) $("#tAwake").onchange = e => { prefs.awake = e.target.checked; savePrefs(); syncAwake(); };
+  if ($("#exp")) wireBackup();
 }
 async function shareApp() {
-  {
-    const url = location.origin + location.pathname.replace(/index\.html$/, "");
-    if (navigator.share) {
-      try { await navigator.share({title: "Invader Radar", text: "A map of Space Invader mosaics, with walking routes to find them", url}); return; }
-      catch (e) { if (e.name === "AbortError") return; }
-    }
-    toast(await copyText(url) ? "Link copied. Paste it anywhere to share." : "Couldn’t copy the link");
+  const url = location.origin + location.pathname.replace(/index\.html$/, "");
+  if (navigator.share) {
+    try { await navigator.share({title: "Invader Radar", text: "A map of Space Invader mosaics, with walking routes to find them", url}); return; }
+    catch (e) { if (e.name === "AbortError") return; }
   }
+  toast(await copyText(url) ? "Link copied. Paste it anywhere to share." : "Couldn’t copy the link");
 }
 function wireBackup() {
   $("#exp").onclick = () => {
@@ -1328,35 +1373,89 @@ function idsFromText(t) {
   }
   return [...out];
 }
-/* ---------- the tab bar (Map · Nearby · Routes · You), like the current Claude and ChatGPT apps ---------- */
+const TAB_ICON = {"routes": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"6\" cy=\"19\" r=\"2.2\"/><circle cx=\"18\" cy=\"5\" r=\"2.2\"/><path d=\"M8.2 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.8\"/></svg>", "saved": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path class=\"f\" d=\"M6 3h12v18l-6-4-6 4z\"/></svg>", "collection": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle class=\"f\" cx=\"12\" cy=\"9\" r=\"6\"/><path d=\"m8.5 14.2-1.5 7.3 5-2.5 5 2.5-1.5-7.3\"/></svg>", "import": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v12M7 10l5 5 5-5\"/><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2\"/></svg>", "layers": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3 2 8l10 5 10-5-10-5Z\"/><path d=\"m2 13 10 5 10-5\"/></svg>", "settings": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg>", "share": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v12M8 7l4-4 4 4\"/><path d=\"M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1\"/></svg>", "help": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01\"/></svg>", "new": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z\"/></svg>", "install": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\"/><path d=\"M12 8v8M8 12h8\"/></svg>", "check": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.6\"><path d=\"m5 12.5 4.5 4.5L19 7.5\"/></svg>"};
+/* ---------- tab bar: Map · Nearby · More (+ one pinned card), like the current ChatGPT app ---------- */
+const PINNABLE = {routes: "Routes", saved: "Saved routes", collection: "Collection"};
 function syncTabs() {
-  const TAB_OF = {near: "near", routes: "routes", route: "routes", you: "you", settings: "you", import: "you"};
-  const cur = TAB_OF[sheet.classList.contains("open") && sheetFor?.type] || "map";
-  document.querySelectorAll("#tabbar .tab").forEach(t => t.dataset.tab === cur ? t.setAttribute("aria-current", "page") : t.removeAttribute("aria-current"));
+  const t = sheet.classList.contains("open") && sheetFor?.type;
+  const pin = prefs.pin;
+  const owner = {near: "near", routes: "routes", route: "routes", collection: "collection", more: "more", settings: "more", import: "more", mapopts: "map"}[t] || "map";
+  const cur = owner === "routes" && sheetFor?.tab === "saved" && pin === "saved" ? "pin"
+    : owner === pin ? "pin" : ["routes", "collection"].includes(owner) ? "more" : owner;
+  document.querySelectorAll("#tabbar .tab").forEach(b => b.dataset.tab === cur ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
 }
-function openYou() {
-  const total = INV.filter(flashable).length, done = INV.filter(v => flashed.has(v.id)).length;
-  const showInstallRow = IS_IOS && !STANDALONE;
-  openSheet("you", head("You") + `
-    <div class="me-card"><div class="big">${done.toLocaleString()} <span>flashed</span></div>
-      <div class="bar"><i style="width:${Math.min(100, done / total * 100).toFixed(1)}%"></i></div>
-      <small>${(total - done).toLocaleString()} still on the walls to find</small></div>
-    <div class="me-list"><button class="me-item" data-go="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Saved routes<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button><button class="me-item" data-go="import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Import from Flash Invaders<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button><button class="me-item" data-go="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/></svg>Map, filters &amp; settings<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button><button class="me-item" data-go="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>Share Invader Radar<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></div>
-    <div class="me-sect">Help</div>
-    <div class="me-list">${showInstallRow ? `<button class="me-item" data-go="install"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Add to Home Screen<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>` : ""}<button class="me-item" data-go="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>What’s new<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button><button class="me-item" data-go="intro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>Show the intro again<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></div>
-    <p class="me-foot">Version ${window.APP_VERSION} · ${INV.length.toLocaleString()} mosaics in ${cities.length} places</p>`);
-  sheet.querySelectorAll("[data-go]").forEach(b => b.onclick = () => {
-    const go = b.dataset.go;
-    if (go === "saved") { if (nav) toast("Finish or end your current route first."); else openRoutes("saved"); }
-    else if (go === "import") openImport();
-    else if (go === "settings") openSettings();
-    else if (go === "share") shareApp();
-    else if (go === "install") { closeSheet(); showInstall(); }
-    else if (go === "new") { closeSheet(); showWhatsNew(); }
-    else if (go === "intro") { closeSheet(); showIntro(); }
+function renderPin() {
+  const b = $("#pinBtn"), k = prefs.pin;
+  b.hidden = !PINNABLE[k];
+  if (PINNABLE[k]) { b.innerHTML = TAB_ICON[k]; b.setAttribute("aria-label", PINNABLE[k]); }
+  syncTabs();
+}
+function openCard(k) {
+  if (k === "routes" || k === "saved") { if (nav) { toast("Finish or end your current route first."); return; } openRoutes(k === "saved" ? "saved" : "suggested"); }
+  else if (k === "collection") openCollection();
+  else if (k === "import") openImport();
+  else if (k === "mapopts") openSettings("map");
+  else if (k === "settings") openSettings();
+  else if (k === "share") shareApp();
+  else if (k === "install") { closeSheet(); showInstall(); }
+  else if (k === "new") { closeSheet(); showWhatsNew(); }
+  else if (k === "help") { closeSheet(); showIntro(); }
+}
+function openMore() {
+  const done = INV.filter(v => flashed.has(v.id)).length, nSaved = savedRoutes().length;
+  const cards = [
+    ["routes", "Routes", "Walks for the time you have"],
+    ["saved", "Saved routes", nSaved ? `${nSaved} saved` : "None yet"],
+    ["collection", "Collection", `${done.toLocaleString()} flashed`],
+    ["import", "Import", "From Flash Invaders"],
+    ["mapopts", "Map & filters", "Style, points, hiding"],
+    ["settings", "Settings", "Voice, alerts, backup"],
+    ["share", "Share", "Send it to a friend"],
+    ...(IS_IOS && !STANDALONE ? [["install", "Home Screen", "Install the app"]] : []),
+    ["new", "What’s new", `Version ${window.APP_VERSION}`],
+    ["help", "Help", "Show the intro again"]];
+  openSheet("more", head("More") + `<div class="grid">${cards.map(([k, t, sub]) =>
+    `<button class="card" data-card="${k}"><span><b>${t}</b><small>${sub}</small></span><span class="ci">${TAB_ICON[k === "mapopts" ? "layers" : k] || ""}</span>${prefs.pin === k ? `<span class="pinned">PINNED</span>` : ""}</button>`).join("")}</div>
+    <p class="me-foot">Hold Routes, Saved routes or Collection to pin it to the tab bar.</p>`);
+  sheet.querySelectorAll("[data-card]").forEach(b => {
+    let t = 0, held = false;
+    const k = b.dataset.card;
+    b.addEventListener("pointerdown", () => { held = false; if (PINNABLE[k]) t = setTimeout(() => {
+      held = true; navigator.vibrate?.(10);
+      prefs.pin = prefs.pin === k ? null : k; savePrefs(); renderPin();
+      toast(prefs.pin ? `${PINNABLE[k]} pinned to the tab bar` : `${PINNABLE[k]} unpinned`); openMore();
+    }, 550); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, () => clearTimeout(t)));
+    b.addEventListener("contextmenu", e => e.preventDefault());
+    b.onclick = () => { if (!held) openCard(k); };
   });
 }
-$("#settingsBtn").onclick = () => sheetFor?.type === "you" ? closeSheet() : openYou();
+function openCollection() {
+  const total = INV.filter(flashable).length, done = INV.filter(v => flashed.has(v.id)).length;
+  const rows = cities.filter(c => c.code !== "SPACE").map(c => ({c, n: c.list.filter(flashable).length, f: c.list.filter(v => flashed.has(v.id)).length}))
+    .filter(r => r.n).sort((a, b) => b.f - a.f || b.n - a.n);
+  openSheet("collection", head("Collection") + `
+    <div class="me-card"><div class="big">${done.toLocaleString()} <span>of ${total.toLocaleString()} flashed</span></div>
+      <div class="bar"><i style="width:${Math.min(100, done / total * 100).toFixed(1)}%"></i></div>
+      <small>Counts invaders that are still on the walls. Tap a city to go there.</small></div>
+    <div>${rows.map(({c, n, f}) => `<button class="cityrow" data-city="${esc(c.name)}"><span class="t"><b>${esc(c.name)}</b>
+      <span class="bar"><i style="width:${(f / n * 100).toFixed(1)}%"></i></span></span><span class="n">${f} / ${n}</span></button>`).join("")}</div>`);
+  sheet.querySelectorAll("[data-city]").forEach(b => b.onclick = () => {
+    const c = cities.find(x => x.name === b.dataset.city); closeSheet();
+    map.fitBounds(c.bounds, {padding: 60, maxZoom: 15.5, duration: 1600});
+  });
+}
+function updateProg() {
+  const total = INV.filter(flashable).length, done = INV.filter(v => flashed.has(v.id)).length;
+  $("#progNum").textContent = done >= 10000 ? Math.round(done / 1000) + "k" : done >= 1000 ? (done / 1000).toFixed(1) + "k" : done;
+  $("#progBtn").style.setProperty("--p", Math.max(done ? 2 : 0, done / total * 100).toFixed(1));
+  $("#progBtn").setAttribute("aria-label", `Your collection: ${done} flashed`);
+}
+$("#moreBtn").onclick = () => sheetFor?.type === "more" ? closeSheet() : openMore();
+$("#pinBtn").onclick = () => { const k = prefs.pin; ({routes: ["routes", "route"], saved: ["routes"], collection: ["collection"]})[k]?.includes(sheetFor?.type) ? closeSheet() : openCard(k); };
+$("#progBtn").onclick = () => sheetFor?.type === "collection" ? closeSheet() : openCollection();
+$("#layersBtn").onclick = () => sheetFor?.type === "mapopts" ? closeSheet() : openSettings("map");
+renderPin(); updateProg();
 $("#tabMap").onclick = () => { closeSheet(); results.classList.remove("open"); };
 /* slide a finger along the tab bar to switch tabs; hold Routes for your saved routes */
 (() => {
@@ -1365,7 +1464,6 @@ $("#tabMap").onclick = () => { closeSheet(); results.classList.remove("open"); }
   bar.addEventListener("touchstart", e => {
     start = tabAt(e.touches[0]); over = start; moved = false; held = false;
     clearTimeout(hold);
-    if (start?.id === "routesBtn") hold = setTimeout(() => { held = true; navigator.vibrate?.(10); if (!nav) openRoutes("saved"); }, 500);
   }, {passive: true});
   bar.addEventListener("touchmove", e => {
     const t = tabAt(e.touches[0]);
@@ -2149,6 +2247,7 @@ function defaultCity() {
 }
 function openRoutes(tab = routesTab) {
   routesTab = tab;
+  setTimeout(() => { if (sheetFor && sheetFor.type === "routes") { sheetFor.tab = tab; syncTabs(); } });
   routesCity = routesCity || defaultCity();
   const nSaved = savedRoutes().length;
   const segs = `<div class="seg" role="group"><button data-tab="suggested" aria-pressed="${tab === "suggested"}">Suggested</button><button data-tab="make" aria-pressed="${tab === "make"}">Make my own</button><button data-tab="saved" aria-pressed="${tab === "saved"}">Saved${nSaved ? ` (${nSaved})` : ""}</button></div>`;
@@ -2217,10 +2316,7 @@ function openRoutes(tab = routesTab) {
   }
   sheet.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => openRoutes(b.dataset.tab));
 }
-$("#routesBtn").onclick = () => {
-  if (nav) { toast("Finish or end your current route first."); return; }
-  ["routes", "route"].includes(sheetFor?.type) ? closeSheet() : openRoutes();
-};
+
 
 /* ---------- pick invaders on the map ---------- */
 let selecting = false; const picked = [];
@@ -2582,7 +2678,8 @@ function endNav() {
 /* ================= first-run intro & Home Screen guide ================= */
 const ICO = {
   share: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>`,
-  more: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`,
+  dots: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`,
+  more: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="7.5" r="3.2"/><circle cx="16.5" cy="7.5" r="3.2"/><circle cx="7.5" cy="16.5" r="3.2"/><circle cx="16.5" cy="16.5" r="3.2"/></svg>`,
   add: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>`,
   safari: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z" fill="currentColor"/></svg>`,
   arrow: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5 3.8 10.6c-.6.3-.5 1.2.1 1.3l7.1 1.3 1.3 7.1c.1.7 1 .8 1.3.1L20.5 3.5Z"/></svg>`,
@@ -2639,25 +2736,26 @@ function showIntro() {
      body: `<p>A map of the little space-invader mosaics that the street artist Invader has stuck on walls in cities all over the world, with walking routes to help you find as many as possible.</p>`},
     {icon: "", title: "Your buttons",
      targets: [{sel: "#searchbar", num: 1, side: "above", dx: -90}, {sel: "#locate", num: 2, side: "above"}, {sel: "#nearBtn", num: 3, side: "above"},
-       {sel: "#routesBtn", num: 4, side: "above"}, {sel: "#settingsBtn", num: 5, side: "above"}],
-     body: `<p>Everything sits at the bottom, in reach of your thumb: search, then tabs along the bottom edge. The numbers match the lit-up buttons.</p>
+       {sel: "#moreBtn", num: 4, side: "above"}, {sel: "#progBtn", num: 5, side: "below"}, {sel: "#layersBtn", num: 6, side: "below", dx: -60}],
+     body: `<p>The things you need while hunting are at the bottom, in reach of your thumb. The numbers match the lit-up buttons.</p>
        <ul class="btnlist">
-         <li><span class="tnum inline">1</span><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span><b>Search bar</b>: type an ID like PA_1234 or a city name</span></li>
-         <li><span class="tnum inline">2</span><span class="bi blue">${ICO.arrow}</span><span><b>Location</b>: show the blue dot and follow you (turns pink while following)</span></li>
-         <li><span class="tnum inline">3</span><span class="bi" id="iNearIco"></span><span><b>Nearby</b>: the closest invaders you haven’t flashed</span></li>
-         <li><span class="tnum inline">4</span><span class="bi">${ICO.route}</span><span><b>Routes</b>: ready-made walks or make your own. Hold it for your saved routes</span></li>
-         <li><span class="tnum inline">5</span><span class="bi">${ICO.you}</span><span><b>You</b>: your progress, importing, settings and help</span></li>
+         <li><span class="tnum inline">1</span><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span><b>Search bar</b>Type an ID like PA_1234 or a city name</span></li>
+         <li><span class="tnum inline">2</span><span class="bi blue">${ICO.arrow}</span><span><b>Location</b>Show the blue dot and follow you (turns pink while following)</span></li>
+         <li><span class="tnum inline">3</span><span class="bi" id="iNearIco"></span><span><b>Nearby</b>The closest invaders you haven’t flashed, with arrows. Tap ✓ to mark one</span></li>
+         <li><span class="tnum inline">4</span><span class="bi">${ICO.more}</span><span><b>More</b>Routes, your collection, importing, settings and help</span></li>
+         <li><span class="tnum inline">5</span><span class="bi">◔</span><span><b>Progress</b>How many you’ve flashed</span></li>
+         <li><span class="tnum inline">6</span><span class="bi">${ICO.layers}</span><span><b>Map</b>Map style, and which invaders to show</span></li>
        </ul>`},
     {icon: bigIcon(""), invader: true, title: "Tap an invader",
      body: `<p>Every invader on the map is a real mosaic.</p><div class="ilegend">${legend}</div>
        <p>Tap one to see its points, a hint about where it is and directions. When you’ve found it, tap <b>Mark as flashed</b> and it fades out.</p>`},
     {icon: bigIcon(ICO.arrow), title: "See where you are", targets: [{sel: "#locate", label: "Tap here"}],
      body: `<p>Tap the arrow at the end of the search bar (lit up) and allow location. A blue dot shows where you are, just like in Apple Maps.</p><p>Tap the arrow again and the map turns with you as you face different directions.</p>`},
-    {icon: bigIcon(ICO.route), title: "Plan a walk", targets: [{sel: "#routesBtn", label: "Routes are in here", side: "above"}],
-     body: `<p>Tap the <b>Routes</b> tab (lit up) to pick a ready-made walk, or make one that fits the time you have. You can start near you or somewhere new, tick buses, trains and more to get between invaders, and loop back to where you began.</p>
-       <p>While you walk, the app tells you where to turn. Tap the speaker ${`<span class="inl">${ICO.speaker}</span>`} to mute it.</p>`},
-    {icon: bigIcon(ICO.you), title: "Already playing Flash Invaders?", targets: [{sel: "#settingsBtn", label: "Import is in here", side: "above"}],
-     body: `<p>Take screenshots of your gallery in the Flash Invaders app, then tap the <b>You</b> tab (lit up) → <b>Import from Flash Invaders</b>. Everything you’ve already flashed gets marked for you.</p>`}
+    {icon: bigIcon(ICO.route), title: "Plan a walk", targets: [{sel: "#moreBtn", label: "Routes are in More", side: "above"}],
+     body: `<p>Tap <b>More</b> (lit up), then <b>Routes</b>, to pick a ready-made walk, or make one that fits the time you have. You can start near you or somewhere new, tick buses, trains and more to get between invaders, and loop back to where you began.</p>
+       <p>Hold the Routes card to pin it to the tab bar. While you walk, the app tells you where to turn. Tap the speaker ${`<span class="inl">${ICO.speaker}</span>`} to mute it.</p>`},
+    {icon: bigIcon(ICO.more), title: "Already playing Flash Invaders?", targets: [{sel: "#moreBtn", label: "Import is in More", side: "above"}],
+     body: `<p>Take screenshots of your gallery in the Flash Invaders app, then tap <b>More</b> (lit up) → <b>Import</b>. Everything you’ve already flashed gets marked for you.</p>`}
   ];
   if (offerInstall) pages.push({icon: bigIcon(ICO.add), title: "Add it to your Home Screen",
     body: `<p>Put Invader Radar on your Home Screen so it opens like a normal app, full screen, and always has the newest version.</p><p>It takes about a minute and we’ll show you each step.</p>`,
@@ -2701,10 +2799,10 @@ function showInstall() {
     <p class="intro-lead">Follow these steps on this iPhone. Take your time: you can scroll down to read them all first.</p>
     <ol class="guide">
       <li><div><b>Make sure you’re in Safari</b>
-        <p>Safari is the app with the blue compass ${`<span class="inl">${ICO.safari}</span>`}. If you opened this link from another app, such as Messages, WhatsApp or Gmail, look for <b>Open in Safari</b> (sometimes under ${`<span class="inl">${ICO.more}</span>`} or the compass icon) and tap it first.</p></div></li>
+        <p>Safari is the app with the blue compass ${`<span class="inl">${ICO.safari}</span>`}. If you opened this link from another app, such as Messages, WhatsApp or Gmail, look for <b>Open in Safari</b> (sometimes under ${`<span class="inl">${ICO.dots}</span>`} or the compass icon) and tap it first.</p></div></li>
       <li><div><b>Find the Share button</b>
         <p>It looks like a square with an arrow pointing up ${`<span class="inl">${ICO.share}</span>`}. It’s usually in the bar at the <b>bottom</b> of the screen (at the top on an iPad).</p>
-        <p>Can’t see it? On newer iPhones, tap the three dots ${`<span class="inl">${ICO.more}</span>`} in the bottom corner first, then tap <b>Share</b>.</p>
+        <p>Can’t see it? On newer iPhones, tap the three dots ${`<span class="inl">${ICO.dots}</span>`} in the bottom corner first, then tap <b>Share</b>.</p>
         <p>If the bottom bar has disappeared, scroll up a little or tap the very bottom of the screen and it will come back.</p></div></li>
       <li><div><b>Open the full list of options</b>
         <p>A panel slides up from the bottom. If you see a button called <b>View More</b> or <b>Show More</b>, tap it so you can see every option.</p></div></li>
@@ -2716,7 +2814,7 @@ function showInstall() {
       <li><div><b>Open it from your Home Screen</b>
         <p>Go back to your Home Screen (swipe up from the bottom edge, or press the Home button). The new <b>Invaders</b> icon is usually on your last page of apps. From now on, open Invader Radar by tapping that icon.</p></div></li>
     </ol>
-    <div class="note">Do this before you mark invaders as flashed. The Home Screen app keeps its own copy of your saved invaders, separate from Safari. Already marked some? Use <b>Back up</b> here and <b>Restore</b> in the new app (both are in <b>You</b> → <b>Map, filters &amp; settings</b>).</div>
+    <div class="note">Do this before you mark invaders as flashed. The Home Screen app keeps its own copy of your saved invaders, separate from Safari. Already marked some? Use <b>Back up</b> here and <b>Restore</b> in the new app (both are in <b>More</b> → <b>Settings</b>).</div>
     <div class="actions"><button class="btn primary" id="mOk">Got it</button></div>`, () => store.set("installSeen", true));
   $("#mOk").onclick = () => { store.set("installSeen", true); closeModal(); };
 }
@@ -2724,21 +2822,12 @@ function showInstall() {
    For a future update: change WHATS_NEW_ID and the list below, and everyone sees it once more. */
 const WHATS_NEW_ID = "2.9";
 const WHATS_NEW = [
-  [`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></svg>`, "Tabs along the bottom", "Map, Nearby, Routes and You are now tabs at the bottom of the screen. Slide your finger along them to switch, or hold Routes for your saved routes."],
-  [`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`, "Search just above the tabs", "The search bar and your location button sit right above the tabs, in easy reach of your thumb."],
-  [`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4.2-5.3 7.5-5.3s6.3 1.7 7.5 5.3"/></svg>`, "Everything else is in You", "Your progress, saved routes, importing, settings and help now live in the You tab."],
-  [`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 4.5 20.5 12 16l7.5 4.5z"/></svg>`, "Simpler invader panel", "One big button to mark an invader as flashed, with Directions, Photos and Copy location underneath."],
-  [`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12c0-6 2-8 8-8s8 2 8 8-2 8-8 8-8-2-8-8z"/></svg>`, "A fresh look", "Hot pink on charcoal, like the mosaics, with smooth squircle corners and calmer, solid panels."]
-]
-const WHATS_NEW_EARLIER = [
-  ["🗺️", "Open routes in Maps", "Any route can now open in Google Maps or Apple Maps, as a whole route or leg by leg, walking, cycling or by public transport."],
-  ["👾", "Icons that show the state", "Damaged invaders look broken, destroyed ones are a crumpled heap, hidden ones are hollow, and ones you’ve flashed get a tick."],
-  ["🎯", "Filter by points", "In the menu, choose to see only invaders worth 10, 20, 30, 40, 50 or 100 points."],
-  ["🔢", "Clearer groups", "Grouped invaders now show two numbers: pink for ones still up and grey for destroyed."],
-  ["💾", "Save your routes", "Tap Save on any route to keep it. Find it again in Routes → Saved, where you can rename or delete it."],
-  ["↕️", "Smaller route panel", "Routes now cover less of the map. Swipe the panel down to shrink it, or up to see every stop."],
-  ["🚆", "Simpler transport list", "Pick buses, trains and more from a plain list in Routes → Make my own."],
-  ["⏱️", "Steadier travel times", "Times now allow an average 5 minute wait for each bus or train, instead of using live timetables."]
+  [`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="f" d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></svg>`, "Three simple tabs", "Map, Nearby and More sit along the bottom. Slide your finger along them to switch."],
+  [`<svg class="pxi" viewBox="0 0 11 8" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1H2zM8 0h1v1H8zM3 1h1v1H3zM7 1h1v1H7zM2 2h7v1H2zM1 3h2v1H1zM4 3h3v1H4zM8 3h2v1H8zM0 4h11v1H0zM0 5h1v2H0zM2 5h7v1H2zM10 5h1v2h-1zM2 6h1v1H2zM8 6h1v1H8zM3 7h2v1H3zM6 7h2v1H6z"/></svg>`, "Hunt from Nearby", "The closest invaders you haven’t flashed, with arrows that point the way. Tap ✓ to mark one flashed without leaving the list."],
+  [`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle class="f" cx="12" cy="9" r="6"/><path d="m8.5 14.2-1.5 7.3 5-2.5 5 2.5-1.5-7.3"/></svg>`, "Your progress, always in view", "The ring in the top-left corner fills up as you flash. Tap it to see every city."],
+  [`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.8"/></svg>`, "Pin what you use most", "Routes and everything else live in More. Hold Routes, Saved routes or Collection to pin it to the tab bar."],
+  [`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/></svg>`, "Map style in one tap", "The button in the top-right corner changes the map style and which invaders to show."],
+  [`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12c0-6 2-8 8-8s8 2 8 8-2 8-8 8-8-2-8-8z"/></svg>`, "A fresh look", "Hot pink on charcoal, like the mosaics, with smooth squircle corners."]
 ];
 function showWhatsNew() {
   const missed26 = store.get("whatsNewSeen", null) !== "2.8" && store.get("introSeen", false);
