@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Invaders">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#f6f5fb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#16141f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#262626" media="(prefers-color-scheme: dark)">
 <title>Invader Radar</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -18,12 +18,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <script>
 /* The version number lets the app notice when the website has been updated. Bump it with every change. */
-window.APP_VERSION = "2.8.0";
+window.APP_VERSION = "2.9.0";
 window.showFatal = function (title, detail) {
   var box = document.getElementById("fatal");
   if (!box) {
     box = document.createElement("div"); box.id = "fatal";
-    box.style.cssText = "position:fixed;z-index:99;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);max-width:460px;padding:14px 16px;border-radius:14px;background:#2a1020;color:#fff;font:14px/1.45 -apple-system,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.4)";
+    box.style.cssText = "position:fixed;z-index:99;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);max-width:460px;padding:14px 16px;border-radius:14px;background:#333333;color:#fff;font:14px/1.45 -apple-system,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.4)";
     (document.body || document.documentElement).appendChild(box);
   }
   box.innerHTML = "<button type='button' aria-label='Close' style='position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font:600 15px/30px -apple-system,system-ui,sans-serif;cursor:pointer;padding:0'>✕</button><b style='display:block;margin:0 36px 4px 0'></b><span></span>";
@@ -38,191 +38,263 @@ window.addEventListener("error", function (e) {
 window.addEventListener("unhandledrejection", function (e) { showFatal("Something went wrong", String(e.reason && e.reason.message || e.reason)); });
 </script>
 <style>
+/* Palette: a hot-pink mosaic on a charcoal tile, hung on a pale wall.
+   Pink is the one accent; everything else is ink on paper, like a chat app. */
 :root{
   --pixel:"Silkscreen",ui-monospace,"SF Mono",Menlo,monospace;
   --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;
-  --bg:#f6f5fb; --glass:rgba(250,249,255,.86); --ink:#1d1a2b; --ink-2:#6a6680; --line:rgba(29,26,43,.12);
-  --pink:#e0218a; --amber:#f0a202; --slate:#8b8a97; --violet:#7a5af5; --apple:#007aff; --green:#34c759;
-  --shadow:0 6px 24px rgba(30,20,60,.18),0 1px 3px rgba(30,20,60,.12);
+  --pink:#ff44e9; --on-pink:#1c1c1c; --pink-text:#c2109e; --pink-soft:rgba(255,68,233,.14);
+  --charcoal:#333333;
+  --canvas:#ececec; --bg:#ffffff; --raised:#ffffff;
+  --ink:#262626; --ink-2:#6b6b6b; --line:rgba(0,0,0,.09);
+  --fill:rgba(0,0,0,.045); --fill-2:rgba(0,0,0,.075);
+  --ink-btn:#262626; --on-ink-btn:#ffffff;
+  --amber:#f0a202; --slate:#8b8a97; --violet:#7a5af5; --apple:#007aff; --green:#34c759; --danger:#e5484d;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.08);
+  --shadow-up:0 -1px 0 var(--line),0 -10px 30px rgba(0,0,0,.10);
+  --r-sm:10px; --r-md:16px; --r-lg:28px; --pill:999px;
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
   --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
+  --kb:0px; --vvh:100vh; --ring:rgba(255,255,255,.9);
+  /* scrolling panels are 99.5% opaque: a fully opaque scroller over the map makes Chrome skip painting
+     a strip of the map above it. Nobody can see the difference. */
+  --bg-scroll:rgba(255,255,255,.995);
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
-  :root{--bg:#16141f; --glass:rgba(30,27,42,.88); --ink:#f2f0fa; --ink-2:#a19cb8; --line:rgba(255,255,255,.12);
-    --shadow:0 6px 24px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.4); color-scheme:dark;}
+  :root{--canvas:#1c1c1c; --bg:#262626; --raised:#3a3a3a;
+    --ink:#f2f2f2; --ink-2:#a6a6a6; --line:rgba(255,255,255,.09);
+    --fill:rgba(255,255,255,.06); --fill-2:rgba(255,255,255,.1);
+    --pink-text:#ff6aee; --pink-soft:rgba(255,68,233,.16);
+    --ink-btn:#f2f2f2; --on-ink-btn:#1c1c1c; --bg-scroll:rgba(38,38,38,.995); --ring:rgba(255,255,255,.35);
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+    --shadow-up:0 -1px 0 var(--line),0 -10px 30px rgba(0,0,0,.4); color-scheme:dark;}
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--ui);-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--canvas);color:var(--ink);font-family:var(--ui);font-size:15px;line-height:1.4;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 #map{position:fixed;inset:0}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
-button:disabled{opacity:.45;cursor:default}
-button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--apple);outline-offset:2px}
-.glass{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:var(--shadow)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.glass{background:var(--bg);border:1px solid var(--line);box-shadow:var(--shadow)}
 .px{font-family:var(--pixel)}
+.near .d,.row .n,.dr-card .big,.stat-row b,.progress .big,.big-time{font-variant-numeric:tabular-nums}
 
-/* search */
-#top{position:fixed;z-index:5;top:calc(var(--sat) + 10px);left:calc(var(--sal) + 10px);right:calc(var(--sar) + 66px);max-width:440px}
-#searchbar{display:flex;align-items:center;gap:8px;height:48px;padding:0 14px;border-radius:14px}
-#searchbar .brand{font-size:18px;line-height:1}
-#q{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);outline:none}
+/* one icon set: the text ✕ in close buttons is drawn as a line icon */
+.sh-close,#qclear,.pb-x,.dr-x{font-size:0 !important;color:var(--ink-2)}
+.sh-close::before,#qclear::before,.pb-x::before,.dr-x::before{content:"";display:block;width:12px;height:12px;margin:auto;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.5 1.5l9 9M10.5 1.5l-9 9' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.5 1.5l9 9M10.5 1.5l-9 9' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* ---------- top bar: just the menu, like a chat app ---------- */
+.fab{position:fixed;z-index:6;width:44px;height:44px;border-radius:var(--pill);display:grid;place-items:center;background:var(--bg);border:1px solid var(--line);box-shadow:var(--shadow)}
+.fab svg{width:22px;height:22px}
+#settingsBtn{top:calc(var(--sat) + 12px);left:calc(var(--sal) + 12px)}
+
+/* ---------- bottom dock: suggestion chips + the search "composer" ---------- */
+#dock{position:fixed;z-index:5;left:calc(var(--sal) + 12px);right:calc(var(--sar) + 12px);bottom:calc(var(--sab) + 12px + var(--kb));
+  max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+body.selecting #dock,body.navving #dock{display:none}
+@media (min-width:700px){body:has(#sheet.open) #dock{left:calc(var(--sal) + 446px)}}
+#chips{display:flex;gap:8px;transition:opacity .15s}
+#dock:has(#results.open) #chips{opacity:0;pointer-events:none}
+.chip-btn{height:38px;padding:0 15px 0 12px;border-radius:var(--pill);display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;
+  background:var(--bg);border:1px solid var(--line);box-shadow:var(--shadow)}
+.chip-btn svg{width:18px;height:18px;flex:none}
+.chip-btn .pxi{width:17px;height:13px;color:var(--pink-text)}
+#top{position:relative}
+#searchbar{display:flex;align-items:center;gap:4px;min-height:58px;padding:6px 6px 6px 16px;border-radius:var(--pill)}
+#searchbar .brand{display:grid;place-items:center;color:var(--ink-2)}
+#searchbar .brand svg{width:20px;height:20px}
+#q{flex:1;min-width:0;height:44px;padding:0 6px;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);outline:none}
 #q::-webkit-search-cancel-button,#q::-webkit-search-decoration{-webkit-appearance:none;display:none}
 #q::placeholder{color:var(--ink-2)}
-#qclear{display:none;width:28px;height:28px;border-radius:50%;color:var(--ink-2);font-size:18px}
-#results{margin-top:8px;border-radius:14px;max-height:min(60vh,460px);overflow:auto;display:none;overscroll-behavior:contain}
+#qclear{display:none;width:32px;height:32px;border-radius:50%;background:var(--fill-2);flex:none}
+#locate{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--ink-btn);color:var(--on-ink-btn);transition:background .2s,color .2s}
+#locate svg{width:21px;height:21px}
+#locate.on{background:var(--pink);color:var(--on-pink)}
+#locate.busy svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#results{position:absolute;left:0;right:0;bottom:calc(100% + 8px);border-radius:24px;padding:6px 0;
+  max-height:min(56vh,calc(var(--vvh) - 180px),480px);overflow:auto;display:none;overscroll-behavior:contain;background:var(--bg-scroll)}
 #results.open{display:block}
-.row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;text-align:left;border-bottom:1px solid var(--line)}
-.row:last-child{border-bottom:0}
-.row:hover{background:rgba(127,127,160,.12)}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:10px 18px;text-align:left}
+.row:hover{background:var(--fill)}
 .row .t{flex:1;min-width:0}
 .row .t b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .t small{display:block;color:var(--ink-2);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .n{font-family:var(--pixel);font-size:13px;color:var(--ink-2);white-space:nowrap}
+.row .n{font-size:13px;color:var(--ink-2);white-space:nowrap}
 .row .ico{width:30px;height:24px;flex:none;image-rendering:pixelated}
-.sect{padding:10px 14px 4px;font-size:12px;color:var(--ink-2);font-weight:600}
+.sect{padding:12px 18px 4px;font-size:12px;color:var(--ink-2);font-weight:600}
 
-/* controls */
-#controls{position:fixed;z-index:5;top:calc(var(--sat) + 10px);right:calc(var(--sar) + 10px);display:flex;flex-direction:column;gap:10px}
-.stack{display:flex;flex-direction:column;border-radius:12px;overflow:hidden}
-.stack button{width:46px;height:46px;display:grid;place-items:center}
-.stack button+button{border-top:1px solid var(--line)}
-.stack svg{width:22px;height:22px}
-#locate{color:var(--apple)}
-#locate.busy svg{animation:spin 1s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
+/* ---------- side drawer ---------- */
+#scrim{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s}
+#drawer{position:fixed;z-index:36;top:0;bottom:0;left:0;width:min(86vw,320px);background:var(--bg-scroll);border-right:1px solid var(--line);
+  transform:translateX(-102%);transition:transform .3s cubic-bezier(.2,.9,.25,1);visibility:hidden;
+  padding:calc(var(--sat) + 14px) 12px calc(var(--sab) + 14px) calc(var(--sal) + 12px);display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain}
+body.drawer-open #drawer{transform:none;visibility:visible}
+body.drawer-open #scrim{opacity:1;pointer-events:auto}
+.dr-brand{display:flex;align-items:center;gap:12px;padding:2px 6px 16px}
+.dr-logo{width:40px;height:40px;border-radius:12px;background:var(--charcoal);display:grid;place-items:center;flex:none}
+.dr-logo canvas{width:26px;height:19px;image-rendering:pixelated}
+.dr-brand b{font-family:var(--pixel);font-size:16px;letter-spacing:.3px;flex:1}
+.dr-x{width:36px;height:36px;border-radius:50%}
+.dr-x:hover{background:var(--fill)}
+.dr-card{padding:16px;border-radius:var(--r-md);background:var(--fill);margin-bottom:10px}
+.dr-card .big{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.dr-card .big span{font-size:15px;font-weight:500;color:var(--ink-2);letter-spacing:0}
+.dr-card small{display:block;color:var(--ink-2);font-size:13px;margin-top:8px}
+.dr-sect{padding:14px 10px 4px;font-size:12px;font-weight:600;color:var(--ink-2)}
+.dr-item{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 10px;border-radius:12px;font-size:15px;font-weight:500;text-align:left}
+.dr-item:hover,.dr-item:active{background:var(--fill)}
+.dr-item svg{width:20px;height:20px;flex:none;color:var(--ink-2)}
+.dr-item .pxi{width:18px;height:14px}
+.dr-foot{margin-top:auto;padding:16px 10px 0;font-size:12px;color:var(--ink-2)}
 
-#toast{position:fixed;z-index:30;left:50%;top:calc(var(--sat) + 70px);transform:translate(-50%,-8px);opacity:0;pointer-events:none;
-  padding:10px 16px;border-radius:12px;font-size:14px;transition:.25s;max-width:calc(100vw - 32px);text-align:center}
+/* ---------- toast ---------- */
+#toast{position:fixed;z-index:30;left:50%;top:calc(var(--sat) + 16px);transform:translate(-50%,-8px);opacity:0;pointer-events:none;
+  padding:10px 18px;border-radius:var(--pill);font-size:14px;font-weight:500;transition:.25s;max-width:calc(100vw - 128px);text-align:center;
+  background:var(--ink-btn);color:var(--on-ink-btn);border:0}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
-/* bottom sheet */
-#sheet{position:fixed;z-index:12;left:calc(var(--sal) + 8px);right:calc(var(--sar) + 8px);bottom:0;max-width:460px;
-  border-radius:20px 20px 0 0;padding:8px 18px calc(var(--sab) + 16px);transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.9,.25,1),max-height .3s ease;
-  max-height:78vh;overflow:auto;overscroll-behavior:contain}
+/* ---------- bottom sheet ---------- */
+#sheet{position:fixed;z-index:12;left:calc(var(--sal) + 6px);right:calc(var(--sar) + 6px);bottom:0;max-width:480px;margin:0 auto;
+  border-radius:var(--r-lg) var(--r-lg) 0 0;padding:8px 20px calc(var(--sab) + 18px);transform:translateY(calc(100% + 60px));
+  transition:transform .32s cubic-bezier(.2,.9,.25,1),max-height .3s ease;max-height:80vh;overflow:auto;overscroll-behavior:contain;
+  border:0;box-shadow:var(--shadow-up);background:var(--bg-scroll)}
 #sheet.half{max-height:min(46vh,520px)}
 #sheet.peek{max-height:calc(var(--sab) + 252px);overflow:hidden}
 #sheet.open{transform:none}
-@media (min-width:700px){#sheet{left:calc(var(--sal) + 10px);bottom:calc(var(--sab) + 10px);border-radius:20px;width:420px}}
-.grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px;position:relative;cursor:grab}
+@media (min-width:700px){#sheet{left:calc(var(--sal) + 12px);right:auto;bottom:calc(var(--sab) + 12px);border-radius:var(--r-lg);width:420px;margin:0;box-shadow:var(--shadow);border:1px solid var(--line)}}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--fill-2);margin:0 auto 12px;position:relative;cursor:grab}
 .grab::before{content:"";position:absolute;inset:-12px -40px}
 .sh-head{display:flex;align-items:center;gap:14px}
 .sh-head canvas{width:55px;height:40px;image-rendering:pixelated;flex:none}
-.sh-head h2{margin:0;font-family:var(--pixel);font-weight:700;font-size:26px;letter-spacing:.5px;line-height:1.1}
+.sh-head h2{margin:0;font-family:var(--pixel);font-weight:700;font-size:24px;letter-spacing:.5px;line-height:1.15}
 .sh-head p{margin:2px 0 0;color:var(--ink-2);font-size:14px}
-.sh-close{margin-left:auto;width:32px;height:32px;border-radius:50%;background:rgba(127,127,160,.16);font-size:16px;flex:none;align-self:flex-start}
-.sh-title{margin:0;font-size:20px;font-weight:700}
-.sh-sub{margin:4px 0 12px;color:var(--ink-2);font-size:14px;line-height:1.45}
-.facts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:9px;background:rgba(127,127,160,.13);font-size:13px;font-weight:600}
-.chip i{width:9px;height:9px;border-radius:2px;display:inline-block}
-.hint{margin:0 0 14px;font-size:15px;line-height:1.45}
-.actions{display:flex;gap:10px;flex-wrap:wrap}
-.btn{flex:1;min-width:120px;height:46px;padding:0 14px;border-radius:12px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:inherit}
-.btn.primary{background:var(--pink);color:#fff}
-.btn.blue{background:var(--apple);color:#fff}
-.btn.primary.done{background:rgba(127,127,160,.2);color:var(--ink)}
-.btn.ghost{background:rgba(127,127,160,.16)}
-.btn.small{height:38px;min-width:0;flex:none;font-size:14px}
-.near{list-style:none;margin:0 -18px;padding:0}
-.near li button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 18px;text-align:left}
-.near li button:hover{background:rgba(127,127,160,.1)}
-.near .arrow{width:26px;height:26px;color:var(--apple);flex:none}
-.near .d{margin-left:auto;font-family:var(--pixel);font-size:13px;color:var(--ink-2);white-space:nowrap}
-.seg{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:4px;padding:4px;border-radius:12px;background:rgba(127,127,160,.15);margin-bottom:16px}
-.seg button{min-height:36px;padding:4px 6px;border-radius:9px;font-size:13px;font-weight:600}
-.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.15)}
-.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
-.tog input{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:15px;background:rgba(127,127,160,.35);position:relative;transition:.2s;cursor:pointer;flex:none;margin:0}
+.sh-close{margin-left:auto;width:32px;height:32px;border-radius:50%;background:var(--fill-2);flex:none;align-self:flex-start}
+.sh-title,.sh-head .sh-title{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em;line-height:1.2;color:var(--ink)}
+.sh-sub,.sh-head .sh-sub{margin:4px 0 14px;color:var(--ink-2);font-size:14px;line-height:1.45}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:var(--pill);background:var(--fill-2);font-size:13px;font-weight:600}
+.chip i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.chip.pinkchip{background:var(--pink-soft);color:var(--pink-text)}
+.hint{margin:0 0 16px;font-size:15px;line-height:1.5}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{flex:1;min-width:120px;height:48px;padding:0 18px;border-radius:var(--pill);font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:inherit;transition:transform .1s}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--pink);color:var(--on-pink)}
+.btn.blue{background:var(--ink-btn);color:var(--on-ink-btn)}
+.btn.primary.done{background:var(--fill-2);color:var(--ink)}
+.btn.ghost{background:var(--fill-2)}
+.btn.small{height:40px;min-width:0;flex:none;font-size:14px;padding:0 16px}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:68px;padding:10px 4px;border-radius:var(--r-md);background:var(--fill);
+  font-size:13px;font-weight:600;color:inherit;text-decoration:none;text-align:center}
+.act:hover{background:var(--fill-2)}
+.act svg{width:22px;height:22px}
+.near{list-style:none;margin:0 -20px;padding:0}
+.near li button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 20px;text-align:left}
+.near li button:hover{background:var(--fill)}
+.near .arrow{width:24px;height:24px;color:var(--pink-text);flex:none}
+.near .d{margin-left:auto;font-size:14px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.seg{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:2px;padding:3px;border-radius:var(--pill);background:var(--fill-2);margin-bottom:16px}
+.seg button{min-height:36px;padding:4px 8px;border-radius:var(--pill);font-size:13px;font-weight:600;color:var(--ink-2)}
+.seg button[aria-pressed=true]{background:var(--raised);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.tog input{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:15px;background:var(--fill-2);position:relative;transition:.2s;cursor:pointer;flex:none;margin:0}
 .tog input::after{content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}
-.tog input:checked{background:var(--green)}
+.tog input:checked{background:var(--pink)}
 .tog input:checked::after{transform:translateX(20px)}
-.legend{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:16px 0}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin:18px 0}
 .legend span{display:flex;align-items:center;gap:8px;font-size:14px}
 .legend canvas{width:30px;height:22px;image-rendering:pixelated}
-.progress{margin:6px 0 16px}
-.progress .big{font-family:var(--pixel);font-size:30px;font-weight:700}
-.bar{height:8px;border-radius:4px;background:rgba(127,127,160,.2);overflow:hidden;margin-top:8px}
-.bar i{display:block;height:100%;background:var(--pink);border-radius:4px}
-.small{color:var(--ink-2);font-size:12.5px;line-height:1.5}
+.progress{margin:6px 0 18px}
+.progress .big{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.bar{height:6px;border-radius:3px;background:var(--fill-2);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--pink);border-radius:3px}
+.small{color:var(--ink-2);font-size:13px;line-height:1.5}
 .small a{color:inherit}
-.label{display:block;font-size:14px;font-weight:600;margin:4px 0 8px}
-select.field{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 12px;margin-bottom:14px}
-textarea.field{width:100%;min-height:90px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:10px 12px;margin-bottom:10px;resize:vertical}
+.label{display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin:4px 0 8px}
+select.field,textarea.field,input.field{width:100%;border-radius:14px;border:1px solid var(--line);background:var(--fill);color:var(--ink);font:inherit;font-size:16px}
+select.field{height:48px;padding:0 14px;margin-bottom:14px}
+input.field{height:40px;padding:0 12px}
+textarea.field{min-height:90px;padding:12px 14px;margin-bottom:10px;resize:vertical}
 input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
-.big-time{font-family:var(--pixel);font-size:26px;font-weight:700}
-.rcard{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border-bottom:1px solid var(--line);text-align:left}
+.big-time{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.rcard{display:flex;align-items:center;gap:14px;width:100%;padding:12px 0;border-bottom:1px solid var(--line);text-align:left}
 .rcard:last-child{border-bottom:0}
-.rcard .num{width:40px;height:40px;border-radius:10px;background:var(--pink);color:#fff;display:grid;place-items:center;font-family:var(--pixel);font-weight:700;font-size:15px;flex:none}
+.rcard .num{width:42px;height:42px;border-radius:12px;background:var(--charcoal);color:var(--pink);display:grid;place-items:center;font-family:var(--pixel);font-weight:700;font-size:15px;flex:none}
 .rcard .t{flex:1;min-width:0}
-.rcard b{display:block;font-size:15px}
+.rcard b{display:block;font-size:15px;font-weight:600}
 .rcard small{display:block;color:var(--ink-2);font-size:13px;margin-top:2px}
-.stat-row{display:flex;gap:18px;margin:10px 0 6px}
-.stat-row div b{display:block;font-family:var(--pixel);font-size:22px;font-weight:700;line-height:1.1}
-.stat-row div small{color:var(--ink-2);font-size:12.5px}
-.stoplist{list-style:none;margin:8px -18px 12px;padding:0;counter-reset:s}
-.stoplist li{display:flex;align-items:center;gap:10px;padding:7px 18px;font-size:14px}
-.stoplist li .n{width:24px;height:24px;border-radius:7px;background:rgba(127,127,160,.18);display:grid;place-items:center;font-family:var(--pixel);font-size:11px;flex:none}
+.stat-row{display:flex;gap:20px;margin:12px 0 8px}
+.stat-row div b{display:block;font-size:22px;font-weight:700;line-height:1.1;letter-spacing:-.01em}
+.stat-row div small{color:var(--ink-2);font-size:13px}
+.stoplist{list-style:none;margin:8px -20px 12px;padding:0;counter-reset:s}
+.stoplist li{display:flex;align-items:center;gap:10px;padding:7px 20px;font-size:14px}
+.stoplist li .n{width:24px;height:24px;border-radius:8px;background:var(--fill-2);display:grid;place-items:center;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;flex:none}
 .stoplist li .id{font-family:var(--pixel);font-weight:700}
 .stoplist li small{color:var(--ink-2);margin-left:auto;flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.note{padding:10px 12px;border-radius:12px;background:rgba(0,122,255,.1);font-size:14px;line-height:1.45;margin:8px 0 14px}
-.note a{color:var(--apple);font-weight:600}
+.note{padding:12px 14px;border-radius:var(--r-md);background:var(--pink-soft);font-size:14px;line-height:1.45;margin:8px 0 14px}
+.note a{color:var(--pink-text);font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
-.chips button{padding:5px 8px;border-radius:8px;background:rgba(224,33,138,.14);font-family:var(--pixel);font-size:12px}
-.chips button.off{background:rgba(127,127,160,.12);text-decoration:line-through;color:var(--ink-2)}
-.chips button.old{background:rgba(127,127,160,.16)}
+.chips button{padding:6px 10px;border-radius:var(--pill);background:var(--pink-soft);font-family:var(--pixel);font-size:12px}
+.chips button.off{background:var(--fill);text-decoration:line-through;color:var(--ink-2)}
+.chips button.old{background:var(--fill-2)}
 
-/* clusters, stops, selection */
-.cl{display:grid;place-items:center;font-family:var(--pixel);font-weight:700;color:#fff;background:var(--pink);border-radius:7px;
-  box-shadow:0 0 0 3px rgba(255,255,255,.9),0 3px 10px rgba(0,0,0,.3);cursor:pointer;line-height:1;transition:transform .15s}
+/* ---------- map markers: groups look like the mosaic tile ---------- */
+.cl{display:grid;place-items:center;font-family:var(--pixel);font-weight:700;color:var(--pink);background:var(--charcoal);border-radius:10px;padding:0 7px;
+  box-shadow:0 0 0 2px var(--ring),0 3px 10px rgba(0,0,0,.28);cursor:pointer;line-height:1;transition:transform .15s}
 .cl:hover{transform:scale(1.08)}
-.cl.mostly-gone{background:var(--slate)}
-.cl{padding:0 6px}
-.cl.split{display:flex;padding:0;overflow:hidden;background:var(--slate)}
+.cl.mostly-gone{color:#b3b3b3}
+.cl.split{display:flex;padding:0;overflow:hidden}
 .cl.split span{display:grid;place-items:center;height:100%;padding:0 7px}
-.cl-live{background:var(--pink)}
-.cl-dead{background:var(--slate)}
-.stopm{width:22px;height:22px;border-radius:7px;background:var(--apple);color:#fff;font:700 11px var(--pixel);display:grid;place-items:center;
+.cl-live{color:var(--pink)}
+.cl-dead{color:#b3b3b3;background:#474747}
+.stopm{width:22px;height:22px;border-radius:7px;background:var(--charcoal);color:#fff;font:700 11px var(--ui);font-variant-numeric:tabular-nums;display:grid;place-items:center;
   box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.35);pointer-events:none}
 .stopm.done{background:var(--slate)}
-.stopm.start{background:var(--green);width:26px;height:26px;font-size:13px}
+.stopm.start{background:var(--pink);color:var(--on-pink);width:26px;height:26px;font-size:13px}
 
-#selbar,#nav{position:fixed;z-index:10;left:calc(var(--sal) + 8px);right:calc(var(--sar) + 8px);bottom:calc(var(--sab) + 8px);max-width:460px;border-radius:18px;padding:14px 16px;display:none}
-@media (min-width:700px){#selbar,#nav{left:calc(var(--sal) + 10px);width:420px}}
+#selbar,#nav{position:fixed;z-index:10;left:calc(var(--sal) + 8px);right:calc(var(--sar) + 8px);bottom:calc(var(--sab) + 8px);max-width:480px;margin:0 auto;border-radius:var(--r-lg);padding:16px 18px;display:none}
+@media (min-width:700px){#selbar,#nav{left:calc(var(--sal) + 12px);right:auto;width:420px;margin:0}}
 #selbar.open,#nav.open{display:block}
 #selbar p{margin:0 0 10px;font-size:15px}
-#selbar p b{font-family:var(--pixel)}
+#selbar p b{font-variant-numeric:tabular-nums}
 .nav-top{display:flex;gap:12px;align-items:center}
-.nav-top svg{width:40px;height:40px;flex:none;color:var(--apple)}
-.nav-instr{font-size:19px;font-weight:700;line-height:1.25}
-.nav-dist{font-family:var(--pixel);font-size:16px;color:var(--ink-2);margin-top:2px}
+.nav-top svg{width:40px;height:40px;flex:none;color:var(--ink)}
+.nav-instr{font-size:20px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+.nav-dist{font-size:15px;font-weight:600;color:var(--ink-2);margin-top:2px;font-variant-numeric:tabular-nums}
 .nav-next{display:flex;align-items:center;gap:10px;margin:12px 0;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--ink-2)}
 .nav-next b{color:var(--ink);font-family:var(--pixel)}
 .nav-next span:last-child{margin-left:auto;white-space:nowrap}
 .nav-arrive{font-size:14px;color:var(--ink-2);margin:4px 0 0}
 
-/* modal */
-#modal{position:fixed;inset:0;z-index:40;background:rgba(10,8,20,.45);display:none;align-items:flex-end;justify-content:center;padding:16px 12px calc(var(--sab) + 16px)}
+/* ---------- modal ---------- */
+#modal{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;padding:16px 10px calc(var(--sab) + 10px)}
 #modal.open{display:flex}
 @media (min-width:700px){#modal{align-items:center}}
-#modal .card{width:100%;max-width:420px;border-radius:22px;padding:22px 20px 18px;background:var(--bg);box-shadow:0 20px 60px rgba(0,0,0,.4);max-height:90vh;overflow:auto}
-#modal h3{margin:8px 0 6px;font-size:22px}
-#modal p{margin:0 0 14px;color:var(--ink-2);font-size:15px;line-height:1.45}
+#modal .card{width:100%;max-width:440px;border-radius:var(--r-lg);padding:24px 22px 20px;background:var(--bg-scroll);box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:90vh;overflow:auto}
+#modal h3{margin:14px 0 8px;font-size:24px;font-weight:700;letter-spacing:-.015em;line-height:1.2}
+#modal p{margin:0 0 14px;color:var(--ink-2);font-size:15px;line-height:1.5}
 #modal ol{margin:0 0 16px;padding:0;list-style:none;counter-reset:st}
-#modal li{counter-increment:st;display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.45}
-#modal li::before{content:counter(st);width:26px;height:26px;border-radius:8px;background:var(--pink);color:#fff;display:grid;place-items:center;font:700 13px var(--pixel);flex:none}
-#modal li svg{width:18px;height:18px;vertical-align:-3px;color:var(--apple)}
-.modal-ico{width:64px;height:64px;border-radius:15px;background:#1a1528;display:grid;place-items:center}
-.modal-ico canvas{width:44px;height:32px;image-rendering:pixelated}
+#modal li{counter-increment:st;display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.45}
+#modal li::before{content:counter(st);width:26px;height:26px;border-radius:8px;background:var(--charcoal);color:var(--pink);display:grid;place-items:center;font:700 13px var(--ui);flex:none}
+#modal li svg{width:18px;height:18px;vertical-align:-3px;color:var(--pink-text)}
+.modal-ico{width:60px;height:60px;border-radius:18px;background:var(--charcoal);color:var(--pink);display:grid;place-items:center}
+.modal-ico canvas{width:40px;height:29px;image-rendering:pixelated}
 
-.intro-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.intro-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
 .dots{display:flex;gap:6px}
-.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
-.dots i.on{background:var(--pink);width:20px;border-radius:4px}
+.dots i{width:7px;height:7px;border-radius:4px;background:var(--fill-2);transition:width .2s}
+.dots i.on{background:var(--pink);width:20px}
 .skip{font-size:15px;font-weight:600;color:var(--ink-2);padding:6px 4px}
-.modal-ico svg{width:34px;height:34px}
+.modal-ico svg{width:30px;height:30px}
 .intro-body p,.intro-lead{font-size:16px !important;line-height:1.5 !important;color:var(--ink) !important;margin:0 0 12px !important}
-.intro-body{margin-bottom:12px}
-.inl{display:inline-flex;vertical-align:-4px;width:22px;height:22px;color:var(--apple)}
+.intro-body{margin-bottom:14px}
+.inl{display:inline-flex;vertical-align:-4px;width:22px;height:22px;color:var(--pink-text)}
 .inl svg{width:22px;height:22px}
 .ilegend{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
 .ilegend .ilg{display:flex;align-items:center;gap:10px;font-size:16px}
@@ -234,77 +306,81 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 #tour{position:fixed;inset:0;z-index:39;pointer-events:none;display:none}
 #tour.on{display:block}
 #tour svg{position:absolute;inset:0}
-#modal.tour{background:transparent}
-.tring{position:absolute;border:3px solid var(--pink);border-radius:15px;box-shadow:0 0 0 4px rgba(224,33,138,.25);animation:tpulse 1.6s ease-in-out infinite}
-@keyframes tpulse{50%{box-shadow:0 0 0 10px rgba(224,33,138,0)}}
-.tlabel{position:absolute;background:var(--pink);color:#fff;font-size:14px;font-weight:700;line-height:1.25;padding:7px 11px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:58vw}
+#modal.tour{background:transparent;align-items:flex-start;padding-top:calc(var(--sat) + 68px)}
+#modal.tour .card{max-height:calc(100vh - var(--sat) - var(--sab) - 200px)}
+.tring{position:absolute;border:3px solid var(--pink);border-radius:var(--pill);box-shadow:0 0 0 4px rgba(255,68,233,.25);animation:tpulse 1.6s ease-in-out infinite}
+@keyframes tpulse{50%{box-shadow:0 0 0 10px rgba(255,68,233,0)}}
+.tlabel{position:absolute;background:var(--charcoal);color:#fff;font-size:14px;font-weight:600;line-height:1.25;padding:8px 12px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:58vw}
 .tlabel.left{transform:translateY(-50%)}
-.tlabel.left::after{content:"";position:absolute;right:-6px;top:50%;margin-top:-6px;border:6px solid transparent;border-right:0;border-left-color:var(--pink)}
-.tlabel.below::after{content:"";position:absolute;left:22px;top:-6px;border:6px solid transparent;border-top:0;border-bottom-color:var(--pink)}
-.tnum{position:absolute;width:26px;height:26px;border-radius:50%;background:var(--pink);color:#fff;display:grid;place-items:center;font:700 13px var(--pixel);box-shadow:0 0 0 2px #fff,0 3px 8px rgba(0,0,0,.3)}
+.tlabel.left::after{content:"";position:absolute;right:-6px;top:50%;margin-top:-6px;border:6px solid transparent;border-right:0;border-left-color:var(--charcoal)}
+.tlabel.below::after{content:"";position:absolute;left:22px;top:-6px;border:6px solid transparent;border-top:0;border-bottom-color:var(--charcoal)}
+.tlabel.above::after{content:"";position:absolute;left:22px;bottom:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--charcoal)}
+.tnum{position:absolute;width:26px;height:26px;border-radius:50%;background:var(--pink);color:var(--on-pink);display:grid;place-items:center;font:700 13px var(--ui);box-shadow:0 0 0 2px #fff,0 3px 8px rgba(0,0,0,.3)}
 .tnum.inline{position:static;flex:none;box-shadow:none}
 .btnlist{list-style:none;margin:0 0 12px;padding:0}
 .btnlist li{display:flex !important;align-items:center;gap:12px;padding:8px 0 !important;border-top:1px solid var(--line);font-size:16px !important}
 .btnlist li::before{display:none !important}
-.btnlist .bi{width:38px;height:38px;border-radius:10px;background:rgba(127,127,160,.16);display:grid;place-items:center;flex:none;color:var(--ink)}
-.btnlist .bi svg{width:22px;height:22px}
-.btnlist .bi.blue{color:var(--apple)}
+.btnlist .bi{width:38px;height:38px;border-radius:12px;background:var(--fill-2);display:grid;place-items:center;flex:none;color:var(--ink)}
+.btnlist .bi svg{width:20px;height:20px}
+.btnlist .bi.blue{color:var(--pink-text)}
 @media (prefers-reduced-motion:reduce){.tring{animation:none}}
-/* solid strip behind the status bar, so the map doesn't fade under it */
+/* solid strip behind the status bar, so the map doesn't fade under it.
+   The installed app has white status-bar text, so there the strip is charcoal. */
 #sbar{position:fixed;z-index:20;top:0;left:0;right:0;height:var(--sat);background:var(--bg);pointer-events:none}
-.standalone #sbar{background:#16141f}
+.standalone #sbar{background:var(--charcoal)}
 /* photos of an invader on the wall */
-.photos{display:flex;gap:8px;overflow-x:auto;margin:12px -18px 8px;padding:0 18px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.photos{display:flex;gap:8px;overflow-x:auto;margin:12px -20px 8px;padding:0 20px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
 .photos a{flex:none;scroll-snap-align:start}
-.photos img{display:block;height:190px;width:auto;max-width:280px;border-radius:12px;object-fit:cover;background:rgba(127,127,160,.15)}
+.photos img{display:block;height:190px;width:auto;max-width:280px;border-radius:var(--r-md);object-fit:cover;background:var(--fill-2)}
 /* transport choices */
 .modes{display:flex;flex-direction:column;gap:6px;margin:0 0 8px}
-.modes label{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;background:rgba(127,127,160,.12);font-size:15px;font-weight:600;cursor:pointer}
-.modes label:has(input:checked){background:rgba(224,33,138,.16)}
+.modes label{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 16px;border-radius:var(--r-md);background:var(--fill);font-size:15px;font-weight:600;cursor:pointer}
+.modes label:has(input:checked){background:var(--pink-soft)}
 .modes input{accent-color:var(--pink);width:18px;height:18px;margin:0}
 .modes .walkonly{background:transparent;padding-left:2px;color:var(--ink-2);cursor:default}
 /* legs between stops */
-.stoplist li.leg{padding:2px 18px 2px 52px;font-size:13px;color:var(--ink-2);align-items:flex-start}
-.legbox{flex:1;min-width:0;border-left:3px solid var(--violet);padding:4px 0 6px 10px;margin:2px 0}
-.legbox.walk{border-left-color:var(--apple);padding-top:2px;padding-bottom:2px}
+.stoplist li.leg{padding:2px 20px 2px 54px;font-size:13px;color:var(--ink-2);align-items:flex-start}
+.legbox{flex:1;min-width:0;border-left:3px solid var(--pink);padding:4px 0 6px 10px;margin:2px 0}
+.legbox.walk{border-left-color:var(--ink-2);padding-top:2px;padding-bottom:2px}
 .sub{display:flex;gap:8px;align-items:flex-start;padding:3px 0;color:var(--ink-2)}
 .sub.ride{color:var(--ink)}
 .sub b{font-weight:700}
 .sub small{display:block;color:var(--ink-2);font-size:12.5px;margin-top:1px;text-align:left !important;white-space:normal !important;overflow:visible !important}
 .mi{width:20px;flex:none;text-align:center}
-.maplink{display:inline-block;margin-top:4px;color:var(--apple);font-weight:600;font-size:13px;text-decoration:none}
+.maplink{display:inline-block;margin-top:4px;color:var(--pink-text);font-weight:600;font-size:13px;text-decoration:none}
 .getthere{margin:4px 0 12px}
 .getthere .legbox{margin:6px 0 0}
 .nav-ico{width:40px;height:40px;flex:none;display:grid;place-items:center;font-size:30px}
 .nav-detail{font-size:14px;color:var(--ink-2);margin-top:3px;line-height:1.35}
 /* "you're walking past one" banner */
-#passby{position:fixed;z-index:11;top:calc(var(--sat) + 66px);left:calc(var(--sal) + 10px);right:calc(var(--sar) + 66px);max-width:440px;border-radius:16px;padding:12px 14px;display:none}
+#passby{position:fixed;z-index:11;top:calc(var(--sat) + 12px);left:calc(var(--sal) + 66px);right:calc(var(--sar) + 12px);max-width:440px;border-radius:22px;padding:14px 16px;display:none}
 #passby.open{display:block;animation:pop .3s ease-out}
 @keyframes pop{from{transform:translateY(-8px);opacity:0}}
 #passby .pb-top{display:flex;gap:10px;align-items:center}
 #passby .pb-top canvas{width:36px;height:27px;image-rendering:pixelated;flex:none}
 #passby b{font-size:15px}
-#passby p{margin:2px 0 0;font-size:13.5px;color:var(--ink-2)}
-#passby .pb-x{margin-left:auto;width:28px;height:28px;border-radius:50%;background:rgba(127,127,160,.18);flex:none;align-self:flex-start}
-#passby .actions{margin-top:10px}
+#passby p{margin:2px 0 0;font-size:13px;color:var(--ink-2)}
+#passby .pb-x{margin-left:auto;width:28px;height:28px;border-radius:50%;background:var(--fill-2);flex:none;align-self:flex-start}
+#passby .actions{margin-top:12px}
 /* what's new */
 .wn-list{list-style:none;margin:0 0 16px;padding:0}
-#modal .wn-list li{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.35}
+#modal .wn-list li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.35}
 #modal .wn-list li::before{display:none !important}
-.wn-list .wi{width:34px;height:34px;border-radius:10px;background:rgba(224,33,138,.14);display:grid;place-items:center;font-size:18px;flex:none}
+.wn-list .wi{width:36px;height:36px;border-radius:12px;background:var(--pink-soft);color:var(--pink-text);display:grid;place-items:center;font-size:18px;flex:none}
+.wn-list .wi svg{width:20px;height:20px}
 .wn-list b{display:block;font-size:15px;color:var(--ink);margin-bottom:1px}
-.wn-list div span{font-size:14px;line-height:1.35;color:var(--ink-2)}
-.wn-tag{display:inline-block;font:700 12px var(--pixel);color:#fff;background:var(--pink);border-radius:6px;padding:3px 7px;margin-top:10px}
+.wn-list div span{font-size:14px;line-height:1.4;color:var(--ink-2)}
+.wn-tag{display:inline-block;font:700 12px var(--pixel);color:var(--pink);background:var(--charcoal);border-radius:var(--pill);padding:4px 10px;margin-top:12px}
 /* saved routes */
 .srow{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}
 .srow:last-of-type{border-bottom:0}
 .srow .rcard{border-bottom:0;flex:1;min-width:0}
-.sbtn{flex:none;height:34px;padding:0 10px;border-radius:9px;background:rgba(127,127,160,.14);font-size:13px;font-weight:600}
-.sbtn.danger{background:#e5484d;color:#fff}
+.sbtn{flex:none;height:34px;padding:0 12px;border-radius:var(--pill);background:var(--fill-2);font-size:13px;font-weight:600}
+.sbtn.danger{background:var(--danger);color:#fff}
 /* points filter */
 .ptchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-.ptchips button{padding:8px 11px;border-radius:9px;background:rgba(127,127,160,.14);font-weight:600;font-size:14px}
-.ptchips button[aria-pressed=true]{background:var(--pink);color:#fff}
+.ptchips button{height:36px;padding:0 14px;border-radius:var(--pill);background:var(--fill-2);font-weight:600;font-size:14px}
+.ptchips button[aria-pressed=true]{background:var(--pink);color:var(--on-pink)}
 /* export legs */
 #modal ol.exlegs{list-style:none;margin:0 0 14px;padding:0;counter-reset:none}
 #modal ol.exlegs li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
@@ -312,8 +388,8 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 #modal ol.exlegs li span{flex:1;min-width:0}
 #modal ol.exlegs li b{display:block;font-family:var(--pixel);font-size:13px}
 #modal ol.exlegs li small{color:var(--ink-2);font-size:12px}
-#modal ol.exlegs .sbtn{display:inline-grid;place-items:center;text-decoration:none;color:var(--apple)}
-/* blue dot */
+#modal ol.exlegs .sbtn{display:inline-grid;place-items:center;text-decoration:none;color:var(--pink-text)}
+/* blue dot: the one place blue stays, because every map app uses it for "you" */
 .me{width:24px;height:24px;position:relative;pointer-events:none}
 .me-dot{position:absolute;inset:3px;border-radius:50%;background:var(--apple);border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.35);z-index:3}
 .me-halo{position:absolute;inset:3px;border-radius:50%;background:var(--apple);opacity:.35;animation:halo 2.2s ease-out infinite;z-index:1}
@@ -324,39 +400,55 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 .me.stale .me-dot{background:#8e8e93}
 .me.stale .me-halo{display:none}
 @keyframes halo{0%{transform:scale(1);opacity:.4}100%{transform:scale(3.4);opacity:0}}
-@media (prefers-reduced-motion:reduce){.me-halo{animation:none;opacity:.15;transform:scale(1.8)}#sheet{transition:none}}
-.maplibregl-ctrl-bottom-right{bottom:var(--sab)}
+@media (prefers-reduced-motion:reduce){.me-halo{animation:none;opacity:.15;transform:scale(1.8)}#sheet,#drawer,#scrim,.btn{transition:none}}
+/* map controls: compass up top, attribution clear of the dock */
+.maplibregl-ctrl-top-right{top:calc(var(--sat) + 4px);right:var(--sar)}
+.maplibregl-ctrl-bottom-right{bottom:calc(var(--sab) + 120px)}
+body.navving .maplibregl-ctrl-bottom-right,body.selecting .maplibregl-ctrl-bottom-right{bottom:var(--sab)}
+.maplibregl-ctrl-group{border-radius:var(--pill) !important;overflow:hidden;box-shadow:var(--shadow) !important}
 .maplibregl-ctrl-attrib{font-size:10px}
 </style>
 </head>
 <body>
 <div id="map" role="application" aria-label="Map of Space Invader mosaics"></div>
 
-<div id="top">
-  <div id="searchbar" class="glass">
-    <span class="brand" aria-hidden="true">👾</span>
-    <input id="q" type="search" placeholder="Search an ID or city" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Search invaders and cities">
-    <button id="qclear" aria-label="Clear search">✕</button>
+<button id="settingsBtn" class="fab" aria-label="Menu" aria-controls="drawer" aria-expanded="false">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h16M4 16h11"/></svg>
+</button>
+
+<div id="dock">
+  <div id="chips">
+    <button id="nearBtn" class="chip-btn" aria-label="Invaders near me"><svg class="pxi" viewBox="0 0 11 8" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1H2zM8 0h1v1H8zM3 1h1v1H3zM7 1h1v1H7zM2 2h7v1H2zM1 3h2v1H1zM4 3h3v1H4zM8 3h2v1H8zM0 4h11v1H0zM0 5h1v2H0zM2 5h7v1H2zM10 5h1v2h-1zM2 6h1v1H2zM8 6h1v1H8zM3 7h2v1H3zM6 7h2v1H6z"/></svg>Nearby</button>
+    <button id="routesBtn" class="chip-btn" aria-label="Routes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.8"/></svg>Routes</button>
   </div>
-  <div id="results" class="glass"></div>
+  <div id="top">
+    <div id="results" class="glass"></div>
+    <div id="searchbar" class="glass">
+      <span class="brand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+      <input id="q" type="search" placeholder="Search an ID or city" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Search invaders and cities">
+      <button id="qclear" aria-label="Clear search">✕</button>
+      <button id="locate" aria-label="Show my location"><svg viewBox="0 0 24 24" id="locIcon"></svg></button>
+    </div>
+  </div>
 </div>
 
-<div id="controls">
-  <div class="stack glass">
-    <button id="settingsBtn" aria-label="Menu">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>
-    </button>
-    <button id="routesBtn" aria-label="Routes">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.8"/></svg>
-    </button>
-    <button id="nearBtn" aria-label="Invaders near me">
-      <svg viewBox="0 0 11 8" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1H2zM8 0h1v1H8zM3 1h1v1H3zM7 1h1v1H7zM2 2h7v1H2zM1 3h2v1H1zM4 3h3v1H4zM8 3h2v1H8zM0 4h11v1H0zM0 5h1v2H0zM2 5h7v1H2zM10 5h1v2h-1zM2 6h1v1H2zM8 6h1v1H8zM3 7h2v1H3zM6 7h2v1H6z"/></svg>
-    </button>
-  </div>
-  <div class="stack glass">
-    <button id="locate" aria-label="Show my location"><svg viewBox="0 0 24 24" id="locIcon"></svg></button>
-  </div>
-</div>
+<div id="scrim"></div>
+<nav id="drawer" aria-label="Menu" aria-hidden="true">
+  <div class="dr-brand"><span class="dr-logo" id="drLogo"></span><b>Invader Radar</b><button class="dr-x" id="drClose" aria-label="Close menu">✕</button></div>
+  <div class="dr-card" id="drCard"></div>
+  <button class="dr-item" data-go="near"><svg class="pxi" viewBox="0 0 11 8" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1H2zM8 0h1v1H8zM3 1h1v1H3zM7 1h1v1H7zM2 2h7v1H2zM1 3h2v1H1zM4 3h3v1H4zM8 3h2v1H8zM0 4h11v1H0zM0 5h1v2H0zM2 5h7v1H2zM10 5h1v2h-1zM2 6h1v1H2zM8 6h1v1H8zM3 7h2v1H3zM6 7h2v1H6z"/></svg>Nearby invaders</button>
+  <button class="dr-item" data-go="routes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.8"/></svg>Routes</button>
+  <button class="dr-item" data-go="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Saved routes</button>
+  <div class="dr-sect">Your collection</div>
+  <button class="dr-item" data-go="import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Import from Flash Invaders</button>
+  <button class="dr-item" data-go="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/></svg>Map, filters &amp; settings</button>
+  <button class="dr-item" data-go="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>Share Invader Radar</button>
+  <div class="dr-sect">Help</div>
+  <button class="dr-item" data-go="install" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Add to Home Screen</button>
+  <button class="dr-item" data-go="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>What’s new</button>
+  <button class="dr-item" data-go="intro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>Show the intro again</button>
+  <div class="dr-foot" id="drFoot"></div>
+</nav>
 
 <div id="toast" class="glass" role="status" aria-live="polite"></div>
 <section id="sheet" class="glass" aria-live="polite"></section>
@@ -517,7 +609,7 @@ const CITY = {AIX:"Aix-en-Provence",AMI:"Amiens",AMS:"Amsterdam",ANVR:"Antwerp",
  RDU:"Redu",REUN:"Réunion",RN:"Rennes",ROM:"Rome",RTD:"Rotterdam",SD:"San Diego",SL:"Seoul",SP:"São Paulo",TK:"Tokyo",TLS:"Toulouse",
  VLMO:"Valmorel",VRN:"Varanasi",VRS:"Versailles",VSB:"Visby",WN:"Vienna",SPACE:"Space"};
 const S_NAME = ["OK","Damaged","Destroyed","Hidden","Unknown"];
-const S_COLOR = ["#e0218a","#f0a202","#8b8a97","#7a5af5","#b5b3c2"];
+const S_COLOR = ["#ff44e9","#f0a202","#8b8a97","#7a5af5","#b5b3c2"];
 const IS_APPLE = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
 const STANDALONE = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
@@ -558,7 +650,7 @@ const store = {
 try { navigator.storage?.persist?.(); } catch {}
 const flashed = new Set(store.get("flashed", []));
 const prefs = Object.assign({pts: [], hideDestroyed: false, hideFlashed: false, locationOn: false, voice: true, alerts: true, loop: false, modes: [], detector: true, awake: false,
-  style: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "streets"}, store.get("prefs", {}));
+  style: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"}, store.get("prefs", {}));
 if (!Array.isArray(prefs.modes)) prefs.modes = [];
 if (!Array.isArray(prefs.pts)) prefs.pts = [];
 const saveFlashed = () => store.set("flashed", [...flashed]);
@@ -642,7 +734,7 @@ const startCenter = hash.lat && hash.lng ? [+hash.lng, +hash.lat] : lastView ? [
 const startZoom = hash.zoom ? +hash.zoom : hash.lat ? 15 : lastView ? lastView.zoom : 12.5;
 const map = new maplibregl.Map({container: "map", style: STYLES[prefs.style].style, center: startCenter, zoom: startZoom,
   attributionControl: {compact: true}, maxPitch: 60});
-map.addControl(new maplibregl.NavigationControl({showZoom: false, visualizePitch: true}), "bottom-right");
+map.addControl(new maplibregl.NavigationControl({showZoom: false, visualizePitch: true}), "top-right");
 
 const EMPTY = {type: "FeatureCollection", features: []};
 let routeGeo = EMPTY, selGeo = EMPTY, focusIds = null;
@@ -681,9 +773,9 @@ function addLayers() {
     map.addLayer({id: "route-casing", type: "line", source: "route", layout: {"line-join": "round", "line-cap": "round"},
       paint: {"line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 6, 17, 12], "line-opacity": .95}});
     map.addLayer({id: "route-line", type: "line", source: "route", layout: {"line-join": "round", "line-cap": "round"},
-      paint: {"line-color": ["match", ["get", "kind"], "ride", "#7a5af5", "#007aff"], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3.5, 17, 8]}});
+      paint: {"line-color": ["match", ["get", "kind"], "ride", "#ff44e9", "#333333"], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3.5, 17, 8]}});
     map.addLayer({id: "sel-ring", type: "circle", source: "sel",
-      paint: {"circle-radius": 17, "circle-color": "rgba(0,122,255,.18)", "circle-stroke-color": "#007aff", "circle-stroke-width": 3}});
+      paint: {"circle-radius": 17, "circle-color": "rgba(255,68,233,.18)", "circle-stroke-color": "#ff44e9", "circle-stroke-width": 3}});
   }
   if (!map.getLayer("inv")) {
     map.addLayer({id: "inv", type: "symbol", source: "inv", filter: ["!", ["has", "point_count"]],
@@ -895,16 +987,16 @@ function openInvader(v, fly = true) {
     <div class="facts">
       <span class="chip"><i style="background:${S_COLOR[v.s]}"></i>${esc(cap(v.detail))}</span>
       ${v.pts != null ? `<span class="chip">${v.pts} pts</span>` : ""}
-      ${isF ? `<span class="chip">Flashed</span>` : ""}
+      ${isF ? `<span class="chip pinkchip">Flashed</span>` : ""}
     </div>
     ${v.hint ? `<p class="hint">${esc(v.hint)}</p>` : ""}
     <div class="actions">
       <button class="btn primary ${isF ? "done" : ""}" id="flashBtn">${isF ? "Unmark flashed" : "Mark as flashed"}</button>
-      <a class="btn ghost" href="${dirLink(v)}" target="_blank" rel="noopener">Directions</a>
     </div>
-    <div class="actions" style="margin-top:10px">
-      <button class="btn ghost" id="photoBtn">📷 Photos</button>
-      <button class="btn ghost" id="copyBtn">Copy location</button>
+    <div class="acts">
+      <a class="act" href="${dirLink(v)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 4.5 20.5 12 16l7.5 4.5z"/></svg>Directions</a>
+      <button class="act" id="photoBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8.5 6l1.5-2.5h4L15.5 6"/></svg>Photos</button>
+      <button class="act" id="copyBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy location</button>
     </div>
     <div id="photos"></div>`, {id: v.id});
   $("#shIco").appendChild(spriteCanvas(v, 5));
@@ -1002,6 +1094,7 @@ function setMode(m) {
   const busy = loc.waiting && !loc.me;
   $("#locIcon").innerHTML = ICONS[busy ? "busy" : m];
   $("#locate").classList.toggle("busy", busy);
+  $("#locate").classList.toggle("on", m !== "off" && !busy);
   $("#locate").setAttribute("aria-label", m === "off" ? "Show my location" : m === "follow" ? "Follow my heading" : "Stop following");
 }
 setMode("off");
@@ -1139,7 +1232,7 @@ $("#nearBtn").onclick = () => sheetFor?.type === "near" ? closeSheet() : openNea
 function openSettings() {
   const total = INV.filter(flashable).length;
   const done = INV.filter(v => flashed.has(v.id)).length;
-  openSheet("settings", head("Map") + `
+  openSheet("settings", head("Map & settings") + `
     <div class="seg" role="group" aria-label="Map style">
       ${Object.entries(STYLES).map(([k, s]) => `<button data-style="${k}" aria-pressed="${prefs.style === k}">${s.label}</button>`).join("")}
     </div>
@@ -1158,19 +1251,11 @@ function openSettings() {
       <div class="big">${done.toLocaleString()} <span style="font-size:16px;color:var(--ink-2)">flashed</span></div>
       <div class="bar"><i style="width:${Math.min(100, done / total * 100).toFixed(1)}%"></i></div>
     </div>
-    <div class="actions" style="margin-bottom:10px">
-      <button class="btn primary" id="impApp">Import from Flash Invaders</button>
-      <button class="btn blue" id="shareApp" style="flex:0 0 auto;min-width:96px">Share</button>
-    </div>
+    <p class="label">Your flashed list</p>
     <div class="actions" style="margin-bottom:16px">
       <button class="btn ghost" id="exp">Back up</button>
       <button class="btn ghost" id="imp">Restore</button>
       <input type="file" id="impFile" accept=".json,.txt,.csv,text/*" hidden>
-    </div>
-    <div class="actions" style="margin-bottom:16px">
-      ${IS_IOS && !STANDALONE ? `<button class="btn ghost" id="howInstall">Add to Home Screen</button>` : ""}
-      <button class="btn ghost" id="showIntro">Show the intro again</button>
-      <button class="btn ghost" id="showNew">What’s new</button>
     </div>
     <p class="small">${IS_IOS ? `Tired of being asked for your location? In the Settings app go to Apps → Safari → Location and choose Allow.<br><br>` : ""}
       ${INV.length.toLocaleString()} mosaics in ${cities.length} places, from the community-built
@@ -1205,15 +1290,19 @@ function openSettings() {
   $("#tVoice").onchange = e => { setVoice(e.target.checked); if (nav) renderNav(); };
   $("#tDetect").onchange = e => { prefs.detector = e.target.checked; savePrefs(); if (prefs.detector && !loc.watchId) startLocation({fly: false}); };
   $("#tAwake").onchange = e => { prefs.awake = e.target.checked; savePrefs(); syncAwake(); };
-  $("#impApp").onclick = openImport;
-  $("#shareApp").onclick = async () => {
+  $("#impBtn2") && 0;
+}
+async function shareApp() {
+  {
     const url = location.origin + location.pathname.replace(/index\.html$/, "");
     if (navigator.share) {
       try { await navigator.share({title: "Invader Radar", text: "A map of Space Invader mosaics, with walking routes to find them", url}); return; }
       catch (e) { if (e.name === "AbortError") return; }
     }
     toast(await copyText(url) ? "Link copied. Paste it anywhere to share." : "Couldn’t copy the link");
-  };
+  }
+}
+function wireBackup() {
   $("#exp").onclick = () => {
     const blob = new Blob([JSON.stringify({flashed: [...flashed].sort(), exported: new Date().toISOString()}, null, 1)], {type: "application/json"});
     const a = Object.assign(document.createElement("a"), {href: URL.createObjectURL(blob), download: "flashed-invaders.json"});
@@ -1228,9 +1317,6 @@ function openSettings() {
     ids.forEach(id => flashed.add(id)); saveFlashed(); refreshData();
     toast(`Restored ${ids.length} flashed mosaics`); openSettings();
   };
-  const hi = $("#howInstall"); if (hi) hi.onclick = () => { closeSheet(); showInstall(); };
-  $("#showIntro").onclick = () => { closeSheet(); showIntro(); };
-  $("#showNew").onclick = () => { closeSheet(); showWhatsNew(); };
 }
 function idsFromText(t) {
   const out = new Set();
@@ -1239,7 +1325,49 @@ function idsFromText(t) {
   }
   return [...out];
 }
-$("#settingsBtn").onclick = () => sheetFor?.type === "settings" ? closeSheet() : openSettings();
+/* ---------- side menu (drawer), like the conversation list in a chat app ---------- */
+const drawer = $("#drawer");
+function openDrawer() {
+  const total = INV.filter(flashable).length, done = INV.filter(v => flashed.has(v.id)).length;
+  $("#drCard").innerHTML = `<div class="big">${done.toLocaleString()} <span>flashed</span></div>
+    <div class="bar"><i style="width:${Math.min(100, done / total * 100).toFixed(1)}%"></i></div>
+    <small>${(total - done).toLocaleString()} still on the walls to find</small>`;
+  $("#drFoot").textContent = `Version ${window.APP_VERSION} · ${INV.length.toLocaleString()} mosaics in ${cities.length} places`;
+  drawer.querySelector('[data-go="install"]').hidden = !(IS_IOS && !STANDALONE);
+  document.body.classList.add("drawer-open");
+  drawer.setAttribute("aria-hidden", "false"); $("#settingsBtn").setAttribute("aria-expanded", "true");
+  setTimeout(() => drawer.querySelector(".dr-item")?.focus({preventScroll: true}), 50);
+}
+function closeDrawer(refocus = false) {
+  if (!document.body.classList.contains("drawer-open")) return;
+  document.body.classList.remove("drawer-open");
+  drawer.setAttribute("aria-hidden", "true"); $("#settingsBtn").setAttribute("aria-expanded", "false");
+  if (refocus) $("#settingsBtn").focus();
+}
+$("#drLogo").appendChild(drawInvader(document.createElement("canvas"), S_COLOR[0], {scale: 3, outline: null}));
+$("#settingsBtn").onclick = () => document.body.classList.contains("drawer-open") ? closeDrawer() : openDrawer();
+$("#drClose").onclick = () => closeDrawer(true);
+$("#scrim").onclick = () => closeDrawer(true);
+addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(true); });
+drawer.addEventListener("click", e => {
+  const b = e.target.closest("[data-go]"); if (!b) return;
+  closeDrawer();
+  const go = b.dataset.go;
+  if (go === "near") openNearby();
+  else if (go === "routes" || go === "saved") { if (nav) toast("Finish or end your current route first."); else openRoutes(go === "saved" ? "saved" : undefined); }
+  else if (go === "import") openImport();
+  else if (go === "settings") openSettings();
+  else if (go === "share") shareApp();
+  else if (go === "install") { closeSheet(); showInstall(); }
+  else if (go === "new") { closeSheet(); showWhatsNew(); }
+  else if (go === "intro") { closeSheet(); showIntro(); }
+});
+/* swipe the drawer left to close it */
+(() => {
+  let x0 = null;
+  drawer.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, {passive: true});
+  drawer.addEventListener("touchend", e => { if (x0 != null && x0 - e.changedTouches[0].clientX > 60) closeDrawer(); x0 = null; });
+})();
 
 /* ================= import from Flash Invaders (screenshots) ================= */
 function openImport() {
@@ -1387,6 +1515,15 @@ function reviewImport(items, missing, toAsk = [], shots = 0, unreadable = 0) {
 
 /* ================= search ================= */
 const q = $("#q"), results = $("#results"), qclear = $("#qclear");
+/* keep the bottom search bar above the on-screen keyboard (iOS doesn't resize the page for it) */
+if (window.visualViewport) {
+  const vv = visualViewport, rootStyle = document.documentElement.style;
+  const fit = () => {
+    rootStyle.setProperty("--kb", Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) + "px");
+    rootStyle.setProperty("--vvh", Math.round(vv.height) + "px");
+  };
+  vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit();
+}
 function renderResults() {
   const raw = q.value.trim();
   qclear.style.display = raw ? "block" : "none";
@@ -2406,7 +2543,7 @@ function openNavMenu() {
     <p class="small" style="margin:10px 0 14px">${IS_IOS ? "On iPhone, websites can’t keep giving directions once the screen is locked, so keep Invader Radar open. The screen will stay on while you walk." : "Keep the app open for the most reliable directions."}</p>
     <div class="actions">
       <button class="btn ghost" id="oReroute">Re-plan from here</button>
-      <button class="btn ghost" id="oEnd" style="color:#e5484d">End route</button>
+      <button class="btn ghost" id="oEnd" style="color:var(--danger)">End route</button>
     </div>`);
   $("#oVoice").onchange = e => { setVoice(e.target.checked); renderNav(); };
   $("#oAlerts").onchange = e => { prefs.alerts = e.target.checked; savePrefs(); if (prefs.alerts) requestAlerts(); };
@@ -2453,7 +2590,7 @@ function openModal(html, onClose) {
   return card;
 }
 const closeModal = () => modal.classList.remove("open");
-const bigIcon = (svgOrCanvas, bg = "#1a1528", color = "#fff") => `<div class="modal-ico" style="background:${bg};color:${color}">${svgOrCanvas || ""}</div>`;
+const bigIcon = (svgOrCanvas, bg = "#333333", color = "#ff44e9") => `<div class="modal-ico" style="background:${bg};color:${color}">${svgOrCanvas || ""}</div>`;
 
 /* dim the screen and ring the buttons a page of the intro talks about */
 let tourTargets = null;
@@ -2469,10 +2606,12 @@ function spotlight(targets) {
     const el = $(tg.sel); if (!el) continue;
     const r = el.getBoundingClientRect(), pad = tg.num ? 2 : 5;
     const x = r.left - pad, y = r.top - pad, w = r.width + pad * 2, h = r.height + pad * 2;
-    holes += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="15" fill="black"/>`;
+    holes += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(h / 2, 30)}" fill="black"/>`;
     marks += `<div class="tring" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></div>`;
-    if (tg.num) marks += `<div class="tnum" style="left:${tg.side === "below" ? x + 10 : x - 32}px;top:${tg.side === "below" ? y + h - 6 : y + h / 2 - 13}px">${tg.num}</div>`;
-    else if (tg.label) marks += tg.side === "below"
+    if (tg.num) marks += `<div class="tnum" style="left:${tg.dx != null ? x + w + tg.dx : tg.side === "below" || tg.side === "above" ? x + w - 20 : x - 32}px;top:${tg.side === "below" ? y + h - 6 : tg.side === "above" ? y - 20 : y + h / 2 - 13}px">${tg.num}</div>`;
+    else if (tg.label) marks += tg.side === "above"
+      ? `<div class="tlabel above" style="left:${r.left}px;bottom:${H - r.top + 14}px">${tg.label}</div>`
+      : tg.side === "below"
       ? `<div class="tlabel below" style="left:${r.left}px;top:${r.bottom + 14}px">${tg.label}</div>`
       : `<div class="tlabel left" style="right:${W - r.left + 16}px;top:${r.top + r.height / 2}px">${tg.label}</div>`;
   }
@@ -2488,28 +2627,28 @@ function showIntro() {
     {icon: bigIcon(""), invader: true, title: "Welcome to Invader Radar",
      body: `<p>A map of the little space-invader mosaics that the street artist Invader has stuck on walls in cities all over the world, with walking routes to help you find as many as possible.</p>`},
     {icon: "", title: "Your buttons",
-     targets: [{sel: "#searchbar", num: 1, side: "below"}, {sel: "#settingsBtn", num: 2}, {sel: "#routesBtn", num: 3},
-       {sel: "#nearBtn", num: 4}, {sel: "#locate", num: 5}],
-     body: `<p>These stay at the top of the screen. The numbers match the lit-up buttons above.</p>
+     targets: [{sel: "#searchbar", num: 1, side: "above", dx: -90}, {sel: "#settingsBtn", num: 2, side: "below"}, {sel: "#routesBtn", num: 3, side: "above"},
+       {sel: "#nearBtn", num: 4, side: "above"}, {sel: "#locate", num: 5, side: "above"}],
+     body: `<p>Search and the main buttons sit at the bottom, in reach of your thumb. The numbers match the lit-up buttons.</p>
        <ul class="btnlist">
-         <li><span class="tnum inline">1</span><span class="bi">🔍</span><span><b>Search bar</b>: type an ID like PA_1234 or a city name</span></li>
-         <li><span class="tnum inline">2</span><span class="bi">${ICO.menu}</span><span><b>Menu</b>: map style, settings, importing and backing up</span></li>
+         <li><span class="tnum inline">1</span><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span><b>Search bar</b>: type an ID like PA_1234 or a city name</span></li>
+         <li><span class="tnum inline">2</span><span class="bi">${ICO.menu}</span><span><b>Menu</b>: your progress, saved routes, settings and importing</span></li>
          <li><span class="tnum inline">3</span><span class="bi">${ICO.route}</span><span><b>Routes</b>: ready-made walks or make your own</span></li>
          <li><span class="tnum inline">4</span><span class="bi" id="iNearIco"></span><span><b>Nearby</b>: the closest invaders you haven’t flashed</span></li>
-         <li><span class="tnum inline">5</span><span class="bi blue">${ICO.arrow}</span><span><b>Location</b>: show the blue dot and follow you</span></li>
+         <li><span class="tnum inline">5</span><span class="bi blue">${ICO.arrow}</span><span><b>Location</b>: show the blue dot and follow you (turns pink while following)</span></li>
        </ul>`},
-    {icon: bigIcon("", "#e0218a"), invader: "#ffffff", title: "Tap an invader",
+    {icon: bigIcon(""), invader: true, title: "Tap an invader",
      body: `<p>Every invader on the map is a real mosaic.</p><div class="ilegend">${legend}</div>
        <p>Tap one to see its points, a hint about where it is and directions. When you’ve found it, tap <b>Mark as flashed</b> and it fades out.</p>`},
-    {icon: bigIcon(ICO.arrow, "#007aff"), title: "See where you are", targets: [{sel: "#locate", label: "Tap here"}],
-     body: `<p>Tap the arrow in the top-right corner (lit up above) and allow location. A blue dot shows where you are, just like in Apple Maps.</p><p>Tap the arrow again and the map turns with you as you face different directions.</p>`},
-    {icon: bigIcon(ICO.route, "#34c759"), title: "Plan a walk", targets: [{sel: "#routesBtn", label: "Routes are in here"}],
-     body: `<p>Tap the <b>Routes</b> button (lit up above) to pick a ready-made walk, or make one that fits the time you have. You can start near you or somewhere new, tick buses, trains and more to get between invaders, and loop back to where you began.</p>
+    {icon: bigIcon(ICO.arrow), title: "See where you are", targets: [{sel: "#locate", label: "Tap here"}],
+     body: `<p>Tap the arrow at the end of the search bar (lit up) and allow location. A blue dot shows where you are, just like in Apple Maps.</p><p>Tap the arrow again and the map turns with you as you face different directions.</p>`},
+    {icon: bigIcon(ICO.route), title: "Plan a walk", targets: [{sel: "#routesBtn", label: "Routes are in here", side: "above"}],
+     body: `<p>Tap <b>Routes</b> (lit up), just above the search bar, to pick a ready-made walk, or make one that fits the time you have. You can start near you or somewhere new, tick buses, trains and more to get between invaders, and loop back to where you began.</p>
        <p>While you walk, the app tells you where to turn. Tap the speaker ${`<span class="inl">${ICO.speaker}</span>`} to mute it.</p>`},
-    {icon: bigIcon(ICO.menu, "#7a5af5"), title: "Already playing Flash Invaders?", targets: [{sel: "#settingsBtn", label: "Import is in here"}],
-     body: `<p>Take screenshots of your gallery in the Flash Invaders app, then tap the menu button (lit up above) → <b>Import from Flash Invaders</b>. Everything you’ve already flashed gets marked for you.</p>`}
+    {icon: bigIcon(ICO.menu), title: "Already playing Flash Invaders?", targets: [{sel: "#settingsBtn", label: "Import is in here", side: "below"}],
+     body: `<p>Take screenshots of your gallery in the Flash Invaders app, then tap the menu button in the top-left corner (lit up) → <b>Import from Flash Invaders</b>. Everything you’ve already flashed gets marked for you.</p>`}
   ];
-  if (offerInstall) pages.push({icon: bigIcon(ICO.add, "#007aff"), title: "Add it to your Home Screen",
+  if (offerInstall) pages.push({icon: bigIcon(ICO.add), title: "Add it to your Home Screen",
     body: `<p>Put Invader Radar on your Home Screen so it opens like a normal app, full screen, and always has the newest version.</p><p>It takes about a minute and we’ll show you each step.</p>`,
     last: "Show me how"});
   let i = 0;
@@ -2526,8 +2665,8 @@ function showIntro() {
       </div>
       ${final && pg.last ? `<div class="actions" style="margin-top:10px"><button class="btn ghost" id="iLater">Maybe later</button></div>` : ""}`, done);
     spotlight(pg.targets);
-    const nIco = card.querySelector("#iNearIco"); if (nIco) nIco.innerHTML = $("#nearBtn").innerHTML;
-    if (pg.invader) card.querySelector(".modal-ico").appendChild(drawInvader(document.createElement("canvas"), pg.invader === true ? "#e0218a" : pg.invader, {scale: 4, outline: null}));
+    const nIco = card.querySelector("#iNearIco"); if (nIco) nIco.innerHTML = $("#nearBtn svg").outerHTML;
+    if (pg.invader) card.querySelector(".modal-ico").appendChild(drawInvader(document.createElement("canvas"), pg.invader === true ? S_COLOR[0] : pg.invader, {scale: 4, outline: null}));
     card.querySelectorAll(".ilg").forEach(sp => {
       const c = +sp.dataset.c;
       sp.append(drawInvader(document.createElement("canvas"), S_COLOR[c], {scale: 3, outline: null, glyph: GLYPHS[c]}), ["Ready to flash", "Damaged", "Destroyed"][c]);
@@ -2546,7 +2685,7 @@ function showIntro() {
 
 function showInstall() {
   const card = openModal(`
-    ${bigIcon(ICO.add, "#007aff")}
+    ${bigIcon(ICO.add)}
     <h3>Add Invader Radar to your Home Screen</h3>
     <p class="intro-lead">Follow these steps on this iPhone. Take your time: you can scroll down to read them all first.</p>
     <ol class="guide">
@@ -2566,14 +2705,20 @@ function showInstall() {
       <li><div><b>Open it from your Home Screen</b>
         <p>Go back to your Home Screen (swipe up from the bottom edge, or press the Home button). The new <b>Invaders</b> icon is usually on your last page of apps. From now on, open Invader Radar by tapping that icon.</p></div></li>
     </ol>
-    <div class="note">Do this before you mark invaders as flashed. The Home Screen app keeps its own copy of your saved invaders, separate from Safari. Already marked some? Use <b>Back up</b> here and <b>Restore</b> in the new app (both are under the menu button).</div>
+    <div class="note">Do this before you mark invaders as flashed. The Home Screen app keeps its own copy of your saved invaders, separate from Safari. Already marked some? Use <b>Back up</b> here and <b>Restore</b> in the new app (both are in the menu → <b>Map, filters &amp; settings</b>).</div>
     <div class="actions"><button class="btn primary" id="mOk">Got it</button></div>`, () => store.set("installSeen", true));
   $("#mOk").onclick = () => { store.set("installSeen", true); closeModal(); };
 }
 /* "What's new" — shown once to people who used the app before this update.
    For a future update: change WHATS_NEW_ID and the list below, and everyone sees it once more. */
-const WHATS_NEW_ID = "2.8";
+const WHATS_NEW_ID = "2.9";
 const WHATS_NEW = [
+  [`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`, "Search at the bottom", "The search bar, your location button and the Nearby and Routes buttons now sit at the bottom, in easy reach of your thumb."],
+  [`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16M4 16h11"/></svg>`, "A new side menu", "Tap the button in the top-left corner for your progress, saved routes, importing, settings and help, all in one list."],
+  [`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 4.5 20.5 12 16l7.5 4.5z"/></svg>`, "Simpler invader panel", "One big button to mark an invader as flashed, with Directions, Photos and Copy location underneath."],
+  [`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>`, "A fresh look", "Hot pink on charcoal, like the mosaics themselves, with calmer, solid panels and a quieter map."]
+];
+const WHATS_NEW_EARLIER = [
   ["🗺️", "Open routes in Maps", "Any route can now open in Google Maps or Apple Maps, as a whole route or leg by leg, walking, cycling or by public transport."],
   ["👾", "Icons that show the state", "Damaged invaders look broken, destroyed ones are a crumpled heap, hidden ones are hollow, and ones you’ve flashed get a tick."],
   ["🎯", "Filter by points", "In the menu, choose to see only invaders worth 10, 20, 30, 40, 50 or 100 points."],
@@ -2583,27 +2728,17 @@ const WHATS_NEW = [
   ["🚆", "Simpler transport list", "Pick buses, trains and more from a plain list in Routes → Make my own."],
   ["⏱️", "Steadier travel times", "Times now allow an average 5 minute wait for each bus or train, instead of using live timetables."]
 ];
-const WHATS_NEW_EARLIER = [
-  ["🚌", "Buses, trains and more", "In Routes → Make my own, tick the transport you’re happy to use. Every leg tells you which bus or train to catch, where from and where to get off."],
-  ["👀", "Walk-past alerts", "Walk near an invader you haven’t flashed and the app tells you, so you don’t miss it. Works while the app is open."],
-  ["📷", "Photos on the wall", "Tap an invader, then Photos, to see what it looks like where it is."],
-  ["📍", "Copy location", "Copy an invader’s exact location to paste into Maps or send to a friend."],
-  ["🔗", "Share", "Send Invader Radar to friends from the Share button in the menu."],
-  ["🗺️", "Less bunched up", "Invaders now show one by one as soon as you zoom in a little."],
-  ["☰", "New menu button", "Settings, import and backup now live behind the three lines at the top right."],
-  ["🔆", "Keep the screen on", "A new switch in the menu stops your phone going to sleep while you hunt."]
-];
 function showWhatsNew() {
-  const missed26 = store.get("whatsNewSeen", null) !== "2.6" && store.get("introSeen", false);
+  const missed26 = store.get("whatsNewSeen", null) !== "2.8" && store.get("introSeen", false);
   const li = ([i, h, s]) => `<li><span class="wi" aria-hidden="true">${i}</span><div><b>${h}</b><span>${s}</span></div></li>`;
   const card = openModal(`
-    ${bigIcon("", "#1a1528")}
+    ${bigIcon("")}
     <span class="wn-tag">NEW IN ${esc(window.APP_VERSION)}</span>
     <h3>What’s new in Invader Radar</h3>
     <ul class="wn-list">${WHATS_NEW.map(li).join("")}</ul>
     ${missed26 ? `<p class="label" style="margin:0 0 4px">Also new recently</p><ul class="wn-list">${WHATS_NEW_EARLIER.map(li).join("")}</ul>` : ""}
     <div class="actions"><button class="btn primary" id="wnOk">Let’s go</button></div>`, () => store.set("whatsNewSeen", WHATS_NEW_ID));
-  card.querySelector(".modal-ico").appendChild(drawInvader(document.createElement("canvas"), "#e0218a", {scale: 4, outline: null}));
+  card.querySelector(".modal-ico").appendChild(drawInvader(document.createElement("canvas"), S_COLOR[0], {scale: 4, outline: null}));
   $("#wnOk").onclick = () => { store.set("whatsNewSeen", WHATS_NEW_ID); closeModal(); };
 }
 if (!store.get("introSeen", false)) { store.set("whatsNewSeen", WHATS_NEW_ID); setTimeout(showIntro, 700); }   // brand new: the intro covers it
