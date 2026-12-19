@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <script>
 /* The version number lets the app notice when the website has been updated. Bump it with every change. */
-window.APP_VERSION = "2.10.2";
+window.APP_VERSION = "2.10.3";
 /* iPhone screen corner radius (points), by screen size, so panels in the corners can follow the curve */
 (function () {
   if (!/iPhone/.test(navigator.userAgent)) return;
@@ -36,6 +36,25 @@ window.APP_VERSION = "2.10.2";
     root.style.setProperty("--dev-r", (R || 47) + "px");
   }
   fit(); addEventListener("resize", fit); addEventListener("DOMContentLoaded", fit);
+})();
+/* Home Screen app on iOS 26+: WebKit can report the page one status bar shorter than the screen
+   (WebKit bug 313800), leaving an empty strip at the bottom. CSS viewport units are short too, so
+   measure the gap and, when there is one, size the body to the whole screen and make it the box
+   that fixed elements are placed in: the map, search bar and panels then reach the real bottom. */
+(function () {
+  var root = document.documentElement;
+  if (!(navigator.standalone === true || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches)) return;
+  if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.userAgent.indexOf("Macintosh") > -1 && navigator.maxTouchPoints > 1)) return;
+  function fit() {
+    var full = innerWidth > innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+    var gap = full - innerHeight;
+    var on = gap >= 20 && gap <= 120;
+    root.classList.toggle("short", on);
+    root.style.setProperty("--fullh", (on ? full : innerHeight) + "px");
+    window.VIEWPORT_GAP = on ? gap : 0;
+  }
+  fit(); addEventListener("resize", fit); addEventListener("orientationchange", function () { setTimeout(fit, 300); });
+  addEventListener("pageshow", fit); document.addEventListener("visibilitychange", fit);
 })();
 window.showFatal = function (title, detail) {
   var box = document.getElementById("fatal");
@@ -95,6 +114,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--canvas);color:va
 /* Home Screen app: iOS can make the page one status bar short, leaving an empty strip at the bottom.
    The large-viewport unit is always the whole screen, so the map always reaches the bottom edge. */
 @supports (height:100lvh){#map{bottom:auto;height:100lvh}}
+/* the measured fix (see the script at the top): body is the whole screen and holds the fixed elements */
+html.short,html.short body{height:var(--fullh);overflow:hidden}
+html.short body{position:fixed;top:0;left:0;right:0;transform:translateZ(0)}
+html.short #map{top:0;bottom:auto;height:var(--fullh)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
@@ -1526,7 +1549,7 @@ if (window.visualViewport) {
   const fit = () => {
     /* anything under 100px is not a keyboard: iOS Home Screen apps can be off by the status bar's height */
     const kb = Math.round(innerHeight - vv.height - vv.offsetTop);
-    rootStyle.setProperty("--kb", (kb > 100 ? kb : 0) + "px");
+    rootStyle.setProperty("--kb", (kb > 100 ? kb + (window.VIEWPORT_GAP || 0) : 0) + "px");
     rootStyle.setProperty("--vvh", Math.round(vv.height) + "px");
   };
   vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit();
