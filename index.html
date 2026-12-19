@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <script>
 /* The version number lets the app notice when the website has been updated. Bump it with every change. */
-window.APP_VERSION = "2.10.4";
+window.APP_VERSION = "2.10.5";
 /* iPhone screen corner radius (points), by screen size, so panels in the corners can follow the curve */
 (function () {
   if (!/iPhone/.test(navigator.userAgent)) return;
@@ -910,11 +910,17 @@ function updateClusters() {
     el.setAttribute("aria-label", `${live} invaders still up${dead ? ` and ${dead} destroyed` : ""} here, zoom in`);
     el.addEventListener("click", async ev => {
       ev.stopPropagation();
+      /* the source can be gone (the map style is reloading) or unclustered; then just zoom in two steps */
       const src = map.getSource("inv");
-      const z = await new Promise((res, rej) => {
-        const r = src.getClusterExpansionZoom(id, (err, zz) => err ? rej(err) : res(zz));
-        if (r && typeof r.then === "function") r.then(res, rej);
-      });
+      let z = map.getZoom() + 1.7;
+      if (src && typeof src.getClusterExpansionZoom === "function") {
+        try {
+          z = await new Promise((res, rej) => {
+            const r = src.getClusterExpansionZoom(id, (err, zz) => err ? rej(err) : res(zz));
+            if (r && typeof r.then === "function") r.then(res, rej);
+          });
+        } catch (e) { /* keep the fallback zoom */ }
+      }
       map.easeTo({center: f.geometry.coordinates, zoom: Math.min(z + .3, 18)});
     });
     clusterMarkers.set(id, new maplibregl.Marker({element: el}).setLngLat(f.geometry.coordinates).addTo(map));
@@ -1308,7 +1314,7 @@ function openSettings() {
   sheet.querySelectorAll("[data-style]").forEach(b => b.onclick = () => {
     if (prefs.style === b.dataset.style) return;
     prefs.style = b.dataset.style; savePrefs();
-    map.setStyle(STYLES[prefs.style].style);
+    resetClusters(); map.setStyle(STYLES[prefs.style].style);
     sheet.querySelectorAll("[data-style]").forEach(x => x.setAttribute("aria-pressed", x === b));
   });
   $("#tDes").onchange = e => { prefs.hideDestroyed = e.target.checked; savePrefs(); refreshData(); };
