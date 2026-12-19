@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <script>
 /* The version number lets the app notice when the website has been updated. Bump it with every change. */
-window.APP_VERSION = "2.10.3";
+window.APP_VERSION = "2.10.4";
 /* iPhone screen corner radius (points), by screen size, so panels in the corners can follow the curve */
 (function () {
   if (!/iPhone/.test(navigator.userAgent)) return;
@@ -35,6 +35,8 @@ window.APP_VERSION = "2.10.3";
     root.classList.toggle("rnd", on);
     root.style.setProperty("--dev-r", (R || 47) + "px");
   }
+  /* the document is a status bar taller than what iOS thinks the window is, so keep it from scrolling */
+  addEventListener("scroll", function () { if (root.classList.contains("short") && (scrollX || scrollY)) scrollTo(0, 0); }, {passive: true});
   fit(); addEventListener("resize", fit); addEventListener("DOMContentLoaded", fit);
 })();
 /* Home Screen app on iOS 26+: WebKit can report the page one status bar shorter than the screen
@@ -114,9 +116,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--canvas);color:va
 /* Home Screen app: iOS can make the page one status bar short, leaving an empty strip at the bottom.
    The large-viewport unit is always the whole screen, so the map always reaches the bottom edge. */
 @supports (height:100lvh){#map{bottom:auto;height:100lvh}}
-/* the measured fix (see the script at the top): body is the whole screen and holds the fixed elements */
-html.short,html.short body{height:var(--fullh);overflow:hidden}
-html.short body{position:fixed;top:0;left:0;right:0;transform:translateZ(0)}
+/* the measured fix (see the script at the top). iOS shows the page in the whole screen but clips anything
+   the root element hides to the short layout area, so: no overflow clipping on html or body (it would clip
+   to the short area), a document as tall as the screen, and a body that is the box the fixed elements sit
+   in (contain:paint) and clips them to the real screen instead. */
+html.short{height:var(--fullh);overflow:visible;overscroll-behavior:none}
+html.short body{height:var(--fullh);overflow:visible;contain:paint;position:relative}
 html.short #map{top:0;bottom:auto;height:var(--fullh)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:disabled{opacity:.4;cursor:default}
