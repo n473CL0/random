@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <script>
 /* The version number lets the app notice when the website has been updated. Bump it with every change. */
-window.APP_VERSION = "2.10.1";
+window.APP_VERSION = "2.10.2";
 /* iPhone screen corner radius (points), by screen size, so panels in the corners can follow the curve */
 (function () {
   if (!/iPhone/.test(navigator.userAgent)) return;
@@ -420,7 +420,14 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 @keyframes halo{0%{transform:scale(1);opacity:.4}100%{transform:scale(3.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){.me-halo{animation:none;opacity:.15;transform:scale(1.8)}#sheet,#drawer,#scrim,.btn{transition:none}}
 /* map controls: compass up top, attribution clear of the dock */
-.maplibregl-ctrl-top-right{top:calc(var(--sat) + 4px);right:var(--sar)}
+/* compass: same size, look and inset as the menu button opposite it (the extra .maplibregl-map beats
+   MapLibre's own stylesheet, which loads after this one) */
+.maplibregl-map .maplibregl-ctrl-top-right{top:calc(var(--sat) + 12px);right:calc(var(--sar) + 12px)}
+.maplibregl-map .maplibregl-ctrl-top-right .maplibregl-ctrl{margin:0}
+.maplibregl-map .maplibregl-ctrl-top-right .maplibregl-ctrl-group{background:var(--bg);border:1px solid var(--line)}
+.maplibregl-map .maplibregl-ctrl-top-right .maplibregl-ctrl-group button{width:42px;height:42px}
+.maplibregl-map .maplibregl-ctrl-top-right .maplibregl-ctrl-compass .maplibregl-ctrl-icon{background-size:30px}
+@media (prefers-color-scheme:dark){.maplibregl-map .maplibregl-ctrl-top-right .maplibregl-ctrl-compass .maplibregl-ctrl-icon{filter:invert(1)}}
 .maplibregl-ctrl-bottom-right{bottom:calc(var(--sab) + 120px)}
 body.navving .maplibregl-ctrl-bottom-right,body.selecting .maplibregl-ctrl-bottom-right{bottom:var(--sab)}
 .maplibregl-ctrl-group{border-radius:var(--pill) !important;overflow:hidden;box-shadow:var(--shadow) !important}
