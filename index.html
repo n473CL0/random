@@ -500,8 +500,13 @@ function readGalleryLabels(img, TEMPLATES, maxGlyphs) {
 
 </script>
 <script>
-window.startApp = () => {
+window.startApp = (fresh) => {
 "use strict";
+
+/* Statuses come from invaders.json, refreshed daily by a GitHub Action (scripts/update_invaders.py).
+   The copy built into this page is only a fallback for when that file can't be loaded. */
+const DATA = fresh && Array.isArray(fresh.rows) && fresh.rows.length > 1000 ? fresh : null;
+const DATA_AS_OF = DATA?.asOf ? new Date(DATA.asOf) : new Date("2026-07-22T00:00:00Z");
 
 /* ================= reference data ================= */
 const CITY = {AIX:"Aix-en-Provence",AMI:"Amiens",AMS:"Amsterdam",ANVR:"Antwerp",ANZR:"Anzère",AVI:"Avignon",BAB:"Biarritz-Anglet-Bayonne",
@@ -520,7 +525,7 @@ const IS_APPLE = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
 const STANDALONE = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 
-const INV = RAW.map(r => {
+const INV = (DATA ? DATA.rows : RAW).map(r => {
   const [id, lat, lng, s, d, pts, hint] = r;
   const code = id.split("_")[0];
   return {id, lat, lng, s, detail: DETAIL[d], pts, hint, code, city: CITY[code] || code};
@@ -1131,7 +1136,8 @@ function openSettings() {
       Walking directions © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (FOSSGIS routing).
       Bus and train times from <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous and its data sources</a>.
       Made by <a href="https://github.com/lfairclo" target="_blank" rel="noopener">lfairclo</a>.
-      Not affiliated with Invader or Flash Invaders. Your flashed list is saved on this device. Version ${window.APP_VERSION}.</p>`);
+      Not affiliated with Invader or Flash Invaders. Your flashed list is saved on this device. Version ${window.APP_VERSION}.</p>
+    <p class="small">Invader statuses as of ${DATA_AS_OF.toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"})}${DATA ? "" : " (couldn’t fetch the latest, showing the built-in copy)"}.</p>`);
   sheet.querySelectorAll(".legend span").forEach(sp => {
     const l = sp.dataset.l;
     sp.prepend(drawInvader(document.createElement("canvas"), S_COLOR[l === "f" ? 0 : +l], {scale: 3, alpha: l === "f" ? .38 : 1, outline: null, glyph: GLYPHS[l === "f" ? 0 : +l], tick: l === "f"}));
@@ -2741,6 +2747,10 @@ if (hash.id && BY_ID.has(decodeURIComponent(hash.id))) map.once("load", () => op
 
 /* ================= boot: load MapLibre (v4 needs WebGL2, v3 for older devices) ================= */
 (async () => {
+  // fetch the latest statuses while the map library loads; give up after 6 s and use the built-in copy
+  const dataP = location.protocol === "file:" ? Promise.resolve(null) : Promise.race([
+    fetch("invaders.json?t=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.json() : null).catch(() => null),
+    new Promise(res => setTimeout(() => res(null), 6000))]);
   const probe = document.createElement("canvas");
   let gl2 = false, gl1 = false;
   try { gl2 = !!probe.getContext("webgl2"); } catch {}
@@ -2756,7 +2766,7 @@ if (hash.id && BY_ID.has(decodeURIComponent(hash.id))) map.once("load", () => op
     try { await load("script", {src: base + "maplibre-gl.js"}); load("link", {rel: "stylesheet", href: base + "maplibre-gl.css"}).catch(() => {}); break; } catch {}
   }
   if (!window.maplibregl) { showFatal("Couldn’t load the map library", "Check your connection, or whether a content blocker is blocking cdn.jsdelivr.net and unpkg.com."); return; }
-  window.startApp();
+  window.startApp(await dataP);
 })();
 </script>
 </body>
