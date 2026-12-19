@@ -18,7 +18,25 @@
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <script>
 /* The version number lets the app notice when the website has been updated. Bump it with every change. */
-window.APP_VERSION = "2.9.1";
+window.APP_VERSION = "2.10.0";
+/* iPhone screen corner radius (points), by screen size, so panels in the corners can follow the curve */
+(function () {
+  if (!/iPhone/.test(navigator.userAgent)) return;
+  var root = document.documentElement;
+  var R = {"375x812": 41, "414x896": 41.5, "390x844": 47.33, "428x926": 53.33, "393x852": 55, "430x932": 55,
+           "402x874": 62, "440x956": 62, "420x912": 62}[Math.min(screen.width, screen.height) + "x" + Math.max(screen.width, screen.height)];
+  function fit() {
+    var p = document.createElement("div");
+    p.style.cssText = "position:fixed;visibility:hidden;height:env(safe-area-inset-bottom,0px)";
+    (document.body || root).appendChild(p);
+    var sab = p.getBoundingClientRect().height; p.remove();
+    /* only when the page reaches the rounded corners (home-indicator iPhones, full screen) */
+    var on = sab > 15;
+    root.classList.toggle("rnd", on);
+    root.style.setProperty("--dev-r", (R || 47) + "px");
+  }
+  fit(); addEventListener("resize", fit); addEventListener("DOMContentLoaded", fit);
+})();
 window.showFatal = function (title, detail) {
   var box = document.getElementById("fatal");
   if (!box) {
@@ -244,15 +262,11 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 .chips button.off{background:var(--fill);text-decoration:line-through;color:var(--ink-2)}
 .chips button.old{background:var(--fill-2)}
 
-/* ---------- map markers: groups look like the mosaic tile ---------- */
-.cl{display:grid;place-items:center;font-family:var(--pixel);font-weight:700;color:var(--pink);background:var(--charcoal);border-radius:10px;padding:0 7px;
-  box-shadow:0 0 0 2px var(--ring),0 3px 10px rgba(0,0,0,.28);cursor:pointer;line-height:1;transition:transform .15s}
+/* ---------- map markers: a group is a circle with how many invaders are in it ---------- */
+.cl{display:grid;place-items:center;border-radius:50%;padding:0;font-family:var(--ui);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;
+  color:var(--pink);background:var(--charcoal);box-shadow:0 0 0 2px var(--ring),0 3px 10px rgba(0,0,0,.28);cursor:pointer;line-height:1;transition:transform .15s}
 .cl:hover{transform:scale(1.08)}
 .cl.mostly-gone{color:#b3b3b3}
-.cl.split{display:flex;padding:0;overflow:hidden}
-.cl.split span{display:grid;place-items:center;height:100%;padding:0 7px}
-.cl-live{color:var(--pink)}
-.cl-dead{color:#b3b3b3;background:#474747}
 .stopm{width:22px;height:22px;border-radius:7px;background:var(--charcoal);color:#fff;font:700 11px var(--ui);font-variant-numeric:tabular-nums;display:grid;place-items:center;
   box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.35);pointer-events:none}
 .stopm.done{background:var(--slate)}
@@ -407,32 +421,32 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 body.navving .maplibregl-ctrl-bottom-right,body.selecting .maplibregl-ctrl-bottom-right{bottom:var(--sab)}
 .maplibregl-ctrl-group{border-radius:var(--pill) !important;overflow:hidden;box-shadow:var(--shadow) !important}
 .maplibregl-ctrl-attrib{font-size:10px}
-/* ---------- squircle corners ----------
-   Chrome and Edge draw them natively (corner-shape). Safari doesn't yet, so there the shape is cut with a
-   9-slice mask of the same superellipse; masks clip shadows, so the floating bars get a drop shadow from
-   their wrapper instead. Browsers with neither keep ordinary rounded corners. */
+/* ---------- fitting the iPhone screen ----------
+   On iPhones with rounded screens (html.rnd, set at start-up) the panels that sit in the screen's corners
+   are inset by an even gap and their corners follow the screen's curve: screen radius minus the gap, so the
+   two curves run parallel. Only those panels get the continuous (squircle) corner the screen itself has;
+   everything else keeps plain rounded corners. Chrome draws the squircle natively; Safari gets a 9-slice
+   mask of the same superellipse. */
 :root{--sq-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cpath d='M100.00 50.00 L99.99 57.83 L99.97 61.08 L99.93 63.56 L99.88 65.65 L99.81 67.49 L99.73 69.15 L99.63 70.67 L99.52 72.08 L99.39 73.40 L99.25 74.65 L99.09 75.82 L98.91 76.94 L98.72 78.00 L98.52 79.02 L98.30 80.00 L98.06 80.93 L97.81 81.83 L97.54 82.69 L97.26 83.53 L96.96 84.33 L96.64 85.10 L96.31 85.85 L95.96 86.57 L95.59 87.27 L95.21 87.94 L94.81 88.59 L94.39 89.22 L93.96 89.82 L93.51 90.41 L93.04 90.97 L92.55 91.52 L92.04 92.04 L91.52 92.55 L90.97 93.04 L90.41 93.51 L89.82 93.96 L89.22 94.39 L88.59 94.81 L87.94 95.21 L87.27 95.59 L86.57 95.96 L85.85 96.31 L85.10 96.64 L84.33 96.96 L83.53 97.26 L82.69 97.54 L81.83 97.81 L80.93 98.06 L80.00 98.30 L79.02 98.52 L78.00 98.72 L76.94 98.91 L75.82 99.09 L74.65 99.25 L73.40 99.39 L72.08 99.52 L70.67 99.63 L69.15 99.73 L67.49 99.81 L65.65 99.88 L63.56 99.93 L61.08 99.97 L57.83 99.99 L50.00 100.00 L42.17 99.99 L38.92 99.97 L36.44 99.93 L34.35 99.88 L32.51 99.81 L30.85 99.73 L29.33 99.63 L27.92 99.52 L26.60 99.39 L25.35 99.25 L24.18 99.09 L23.06 98.91 L22.00 98.72 L20.98 98.52 L20.00 98.30 L19.07 98.06 L18.17 97.81 L17.31 97.54 L16.47 97.26 L15.67 96.96 L14.90 96.64 L14.15 96.31 L13.43 95.96 L12.73 95.59 L12.06 95.21 L11.41 94.81 L10.78 94.39 L10.18 93.96 L9.59 93.51 L9.03 93.04 L8.48 92.55 L7.96 92.04 L7.45 91.52 L6.96 90.97 L6.49 90.41 L6.04 89.82 L5.61 89.22 L5.19 88.59 L4.79 87.94 L4.41 87.27 L4.04 86.57 L3.69 85.85 L3.36 85.10 L3.04 84.33 L2.74 83.53 L2.46 82.69 L2.19 81.83 L1.94 80.93 L1.70 80.00 L1.48 79.02 L1.28 78.00 L1.09 76.94 L0.91 75.82 L0.75 74.65 L0.61 73.40 L0.48 72.08 L0.37 70.67 L0.27 69.15 L0.19 67.49 L0.12 65.65 L0.07 63.56 L0.03 61.08 L0.01 57.83 L0.00 50.00 L0.01 42.17 L0.03 38.92 L0.07 36.44 L0.12 34.35 L0.19 32.51 L0.27 30.85 L0.37 29.33 L0.48 27.92 L0.61 26.60 L0.75 25.35 L0.91 24.18 L1.09 23.06 L1.28 22.00 L1.48 20.98 L1.70 20.00 L1.94 19.07 L2.19 18.17 L2.46 17.31 L2.74 16.47 L3.04 15.67 L3.36 14.90 L3.69 14.15 L4.04 13.43 L4.41 12.73 L4.79 12.06 L5.19 11.41 L5.61 10.78 L6.04 10.18 L6.49 9.59 L6.96 9.03 L7.45 8.48 L7.96 7.96 L8.48 7.45 L9.03 6.96 L9.59 6.49 L10.18 6.04 L10.78 5.61 L11.41 5.19 L12.06 4.79 L12.73 4.41 L13.43 4.04 L14.15 3.69 L14.90 3.36 L15.67 3.04 L16.47 2.74 L17.31 2.46 L18.17 2.19 L19.07 1.94 L20.00 1.70 L20.98 1.48 L22.00 1.28 L23.06 1.09 L24.18 0.91 L25.35 0.75 L26.60 0.61 L27.92 0.48 L29.33 0.37 L30.85 0.27 L32.51 0.19 L34.35 0.12 L36.44 0.07 L38.92 0.03 L42.17 0.01 L50.00 0.00 L57.83 0.01 L61.08 0.03 L63.56 0.07 L65.65 0.12 L67.49 0.19 L69.15 0.27 L70.67 0.37 L72.08 0.48 L73.40 0.61 L74.65 0.75 L75.82 0.91 L76.94 1.09 L78.00 1.28 L79.02 1.48 L80.00 1.70 L80.93 1.94 L81.83 2.19 L82.69 2.46 L83.53 2.74 L84.33 3.04 L85.10 3.36 L85.85 3.69 L86.57 4.04 L87.27 4.41 L87.94 4.79 L88.59 5.19 L89.22 5.61 L89.82 6.04 L90.41 6.49 L90.97 6.96 L91.52 7.45 L92.04 7.96 L92.55 8.48 L93.04 9.03 L93.51 9.59 L93.96 10.18 L94.39 10.78 L94.81 11.41 L95.21 12.06 L95.59 12.73 L95.96 13.43 L96.31 14.15 L96.64 14.90 L96.96 15.67 L97.26 16.47 L97.54 17.31 L97.81 18.17 L98.06 19.07 L98.30 20.00 L98.52 20.98 L98.72 22.00 L98.91 23.06 L99.09 24.18 L99.25 25.35 L99.39 26.60 L99.52 27.92 L99.63 29.33 L99.73 30.85 L99.81 32.51 L99.88 34.35 L99.93 36.44 L99.97 38.92 L99.99 42.17Z'/%3E%3C/svg%3E")}
-#tabbar,#searchbar,#toast,.btn,.seg,.ptchips button,.chips button,.chip,.sbtn,.wn-tag{--sq:999px}
-.tab,.seg button{--sq:999px}
-#sheet,#modal .card{--sq:40px}
-#selbar,#nav{--sq:36px}
-#results,#passby{--sq:30px}
-.act,.me-card,.dr-card,.note,.modes label,.photos img{--sq:24px}
-select.field,textarea.field,input.field,.me-item,.dr-item{--sq:18px}
-.dr-logo{--sq:14px}
-.modal-ico{--sq:20px}
-.rcard .num,.wn-list .wi,.btnlist .bi,.tlabel{--sq:14px}
-.cl{--sq:13px}
-#modal li::before,.stoplist li .n,.stopm{--sq:9px}
-#tabbar,#searchbar,#toast,.btn,.seg,.ptchips button,.chips button,.chip,.sbtn,.wn-tag,.tab,.seg button,#sheet,#modal .card,#selbar,#nav,#results,#passby,.act,.me-card,.dr-card,.note,.modes label,.photos img,select.field,textarea.field,input.field,.me-item,.dr-item,.dr-logo,.modal-ico,.rcard .num,.wn-list .wi,.btnlist .bi,.tlabel,.cl,#modal li::before,.stoplist li .n,.stopm{border-radius:min(var(--sq),999px)}
+:root{--dev-r:0px;--gap:8px;--cr:var(--r-lg)}
+html.rnd{--cr:calc(var(--dev-r) - var(--gap));--sq:calc(var(--cr) * 1.3);--edge:max(12px, calc(var(--sab) - 12px))}
+html.rnd #dock{left:calc(var(--sal) + var(--edge));right:calc(var(--sar) + var(--edge));bottom:calc(var(--edge) + var(--kb))}
+html.rnd #sheet{left:calc(var(--sal) + var(--gap));right:calc(var(--sar) + var(--gap));bottom:var(--gap);border-radius:var(--cr);
+  padding-bottom:calc(var(--sab) + 4px);transform:translateY(calc(100% + 60px))}
+html.rnd #sheet.open{transform:none}
+html.rnd #sheet.peek{max-height:calc(var(--sab) + 244px)}
+html.rnd #selbar,html.rnd #nav{left:calc(var(--sal) + var(--gap));right:calc(var(--sar) + var(--gap));bottom:var(--gap);border-radius:var(--cr);padding-bottom:calc(var(--sab) - 2px)}
+html.rnd #modal{padding:16px var(--gap) var(--gap)}
+html.rnd #modal:not(.tour) .card{border-radius:var(--cr);padding-bottom:calc(var(--sab) + 4px)}
+html.rnd #drawer{top:var(--gap);bottom:var(--gap);left:calc(var(--sal) + var(--gap));border-radius:var(--cr);border:0;
+  padding:calc(var(--sat) + 6px) 12px calc(var(--sab) + 6px) 12px;box-shadow:var(--shadow);transform:translateX(calc(-100% - 20px))}
+html.rnd body.drawer-open #drawer{transform:none}
 @supports (corner-shape:squircle){
-  #tabbar,#searchbar,#toast,.btn,.seg,.ptchips button,.chips button,.chip,.sbtn,.wn-tag,.tab,.seg button,#sheet,#modal .card,#selbar,#nav,#results,#passby,.act,.me-card,.dr-card,.note,.modes label,.photos img,select.field,textarea.field,input.field,.me-item,.dr-item,.dr-logo,.modal-ico,.rcard .num,.wn-list .wi,.btnlist .bi,.tlabel,.cl,#modal li::before,.stoplist li .n,.stopm{corner-shape:squircle}
+  html.rnd #sheet,html.rnd #selbar,html.rnd #nav,html.rnd #modal:not(.tour) .card,html.rnd #drawer{border-radius:var(--sq);corner-shape:squircle}
 }
 @supports (not (corner-shape:squircle)) and (-webkit-mask-box-image:none){
-  #tabbar,#searchbar,#toast,.btn,.seg,.ptchips button,.chips button,.chip,.sbtn,.wn-tag,.tab,.seg button,#sheet,#modal .card,#selbar,#nav,#results,#passby,.act,.me-card,.dr-card,.note,.modes label,.photos img,select.field,textarea.field,input.field,.me-item,.dr-item,.dr-logo,.modal-ico,.rcard .num,.wn-list .wi,.btnlist .bi{border-radius:0;box-shadow:none;border-color:transparent;
+  html.rnd #sheet,html.rnd #selbar,html.rnd #nav,html.rnd #modal:not(.tour) .card,html.rnd #drawer{border-radius:0;border-color:transparent;outline:0;
     -webkit-mask-box-image-source:var(--sq-img);-webkit-mask-box-image-slice:48 fill;-webkit-mask-box-image-width:var(--sq);-webkit-mask-box-image-outset:0;-webkit-mask-box-image-repeat:stretch}
-  #tabwrap,#dock{filter:drop-shadow(0 4px 14px rgba(0,0,0,.14))}
-  #sheet.open,#selbar,#nav,#passby{outline:0}
 }
 </style>
 </head>
@@ -841,10 +855,9 @@ function updateClusters() {
     el.className = "cl";
     const n = p.point_count, dead = p.dead || 0, live = n - dead, size = Math.round(28 + Math.min(26, Math.log2(n) * 4));
     const fmt = k => k >= 1000 ? (k / 1000).toFixed(1) + "k" : k;
-    el.style.height = el.style.minWidth = size + "px";
-    el.style.fontSize = (n >= 1000 ? 11 : n >= 100 ? 12 : 14) + "px";
-    if (live && dead) { el.classList.add("split"); el.innerHTML = `<span class="cl-live">${fmt(live)}</span><span class="cl-dead">${fmt(dead)}</span>`; }
-    else { el.textContent = fmt(n); if (!live) el.classList.add("mostly-gone"); }
+    el.style.width = el.style.height = size + "px";
+    el.style.fontSize = (n >= 1000 ? 12 : n >= 100 ? 13 : 15) + "px";
+    el.textContent = fmt(n); if (!live) el.classList.add("mostly-gone");
     el.setAttribute("aria-label", `${live} invaders still up${dead ? ` and ${dead} destroyed` : ""} here, zoom in`);
     el.addEventListener("click", async ev => {
       ev.stopPropagation();
@@ -856,7 +869,6 @@ function updateClusters() {
       map.easeTo({center: f.geometry.coordinates, zoom: Math.min(z + .3, 18)});
     });
     clusterMarkers.set(id, new maplibregl.Marker({element: el}).setLngLat(f.geometry.coordinates).addTo(map));
-    el.setAttribute("aria-label", `${live} invaders still up${dead ? ` and ${dead} destroyed` : ""} here, zoom in`);
   }
   for (const [id, m] of clusterMarkers) if (!seen.has(id)) { m.remove(); clusterMarkers.delete(id); }
 }
