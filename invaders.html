@@ -116,6 +116,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .near li button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 18px;text-align:left}
 .near li button:hover{background:rgba(127,127,160,.1)}
 .near .arrow{width:26px;height:26px;color:var(--apple);flex:none}
+.link{color:var(--apple);font:inherit;font-family:var(--pixel);padding:0;text-decoration:underline}
 .near .d{margin-left:auto;font-family:var(--pixel);font-size:13px;color:var(--ink-2);white-space:nowrap}
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:12px;background:rgba(127,127,160,.15);margin-bottom:16px}
 .seg button{height:36px;border-radius:9px;font-size:13px;font-weight:600}
@@ -241,7 +242,7 @@ const store = {
   set(k, v){ try { localStorage.setItem("invader-radar:" + k, JSON.stringify(v)); } catch {} }
 };
 const flashed = new Set(store.get("flashed", []));
-const prefs = Object.assign({hideDestroyed: false, hideFlashed: false,
+const prefs = Object.assign({hideDestroyed: false, hideFlashed: false, nearMax: 2000,
   style: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "streets"}, store.get("prefs", {}));
 const saveFlashed = () => store.set("flashed", [...flashed]);
 const savePrefs = () => store.set("prefs", prefs);
@@ -463,6 +464,8 @@ function openInvader(v, fly = true) {
   };
 }
 
+const NEAR_RADII = [500, 1000, 2000, 5000];
+if (!NEAR_RADII.includes(prefs.nearMax)) prefs.nearMax = 2000;
 function openNearby() {
   sheetFor = {type: "near"};
   if (!me) {
@@ -473,17 +476,26 @@ function openNearby() {
     $("#nearLoc").onclick = () => { startTracking("follow"); };
     return;
   }
-  const list = INV.filter(v => (v.s === 0 || v.s === 1 || v.s === 4) && !flashed.has(v.id))
-    .map(v => ({v, d: distM(me, v)})).sort((a, b) => a.d - b.d).slice(0, 25);
+  const cand = INV.filter(v => (v.s === 0 || v.s === 1 || v.s === 4) && !flashed.has(v.id))
+    .map(v => ({v, d: distM(me, v)})).sort((a, b) => a.d - b.d);
+  const list = cand.filter(x => x.d <= prefs.nearMax).slice(0, 25);
   const h = heading ?? 0;
+  const closest = cand[0];
   openSheet(`<div class="sh-head"><div><p class="sh-title">Nearby invaders</p></div><button class="sh-close" aria-label="Close">✕</button></div>
-    <p class="sh-sub">Closest flashable mosaics you haven’t flashed.</p>
+    <p class="sh-sub">Closest flashable mosaics you haven’t flashed, within:</p>
+    <div class="seg" role="group" aria-label="Maximum distance">
+      ${NEAR_RADII.map(r => `<button data-r="${r}" aria-pressed="${prefs.nearMax === r}">${r < 1000 ? r + " m" : r / 1000 + " km"}</button>`).join("")}
+    </div>
+    ${list.length ? "" : `<p class="sh-sub">Nothing left to flash within ${fmtDist(prefs.nearMax)}.${closest
+      ? ` The closest is <button class="link" data-id="${esc(closest.v.id)}">${esc(closest.v.id)}</button>, ${fmtDist(closest.d)} away.` : ""}</p>`}
     <ul class="near">${list.map(({v, d}) => `
       <li><button data-id="${esc(v.id)}">
         <svg class="arrow" viewBox="0 0 24 24" style="transform:rotate(${(bearing(me, v) - (headingLive ? h : 0)).toFixed(0)}deg)"><path fill="currentColor" d="M12 3l6 17-6-4-6 4z"/></svg>
         <span class="t"><b style="font-family:var(--pixel)">${esc(v.id)}</b><br><small style="color:var(--ink-2)">${esc(v.city)}${v.pts != null ? ` · ${v.pts} pts` : ""}</small></span>
         <span class="d">${fmtDist(d)}</span></button></li>`).join("")}</ul>`);
   sheet.querySelector(".sh-close").onclick = closeSheet;
+  sheet.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { prefs.nearMax = +b.dataset.r; savePrefs(); openNearby(); });
+  sheet.querySelectorAll(".link[data-id]").forEach(b => b.onclick = () => openInvader(BY_ID.get(b.dataset.id)));
   sheet.querySelectorAll(".near button").forEach(b => b.onclick = () => openInvader(BY_ID.get(b.dataset.id)));
 }
 
