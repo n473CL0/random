@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <script>
 /* The version number lets the app notice when the website has been updated. Bump it with every change. */
-window.APP_VERSION = "2.10.0";
+window.APP_VERSION = "2.10.1";
 /* iPhone screen corner radius (points), by screen size, so panels in the corners can follow the curve */
 (function () {
   if (!/iPhone/.test(navigator.userAgent)) return;
@@ -48,7 +48,7 @@ window.showFatal = function (title, detail) {
   box.firstChild.onclick = function () { box.remove(); };
   box.children[1].textContent = title; box.lastChild.textContent = detail || "";
 };
-if (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) document.documentElement.classList.add("standalone");
+if (navigator.standalone === true || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches) document.documentElement.classList.add("standalone");
 window.addEventListener("error", function (e) {
   if (e.target && e.target !== window && (e.target.src || e.target.href)) return;
   showFatal("Something went wrong", (e.message || "Unknown error") + (e.filename ? " (" + e.filename.split("/").pop() + ":" + e.lineno + ")" : ""));
@@ -91,7 +91,10 @@ window.addEventListener("unhandledrejection", function (e) { showFatal("Somethin
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--canvas);color:var(--ink);font-family:var(--ui);font-size:15px;line-height:1.4;
   -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
-#map{position:fixed;inset:0}
+#map{position:fixed;top:0;left:0;right:0;bottom:0}
+/* Home Screen app: iOS can make the page one status bar short, leaving an empty strip at the bottom.
+   The large-viewport unit is always the whole screen, so the map always reaches the bottom edge. */
+@supports (height:100lvh){#map{bottom:auto;height:100lvh}}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
@@ -341,7 +344,8 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 /* solid strip behind the status bar, so the map doesn't fade under it.
    The installed app has white status-bar text, so there the strip is charcoal. */
 #sbar{position:fixed;z-index:20;top:0;left:0;right:0;height:var(--sat);background:var(--bg);pointer-events:none}
-.standalone #sbar{background:var(--charcoal)}
+/* Home Screen app: the map runs under the clock and battery; a soft fade keeps their white text readable */
+.standalone #sbar{height:calc(var(--sat) + 18px);background:linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.18) 60%,rgba(0,0,0,0))}
 /* photos of an invader on the wall */
 .photos{display:flex;gap:8px;overflow-x:auto;margin:12px -20px 8px;padding:0 20px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
 .photos a{flex:none;scroll-snap-align:start}
@@ -653,7 +657,7 @@ const S_NAME = ["OK","Damaged","Destroyed","Hidden","Unknown"];
 const S_COLOR = ["#ff44e9","#f0a202","#8b8a97","#7a5af5","#b5b3c2"];
 const IS_APPLE = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
-const STANDALONE = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+const STANDALONE = navigator.standalone === true || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
 
 const INV = RAW.map(r => {
   const [id, lat, lng, s, d, pts, hint] = r;
@@ -1556,7 +1560,9 @@ const q = $("#q"), results = $("#results"), qclear = $("#qclear");
 if (window.visualViewport) {
   const vv = visualViewport, rootStyle = document.documentElement.style;
   const fit = () => {
-    rootStyle.setProperty("--kb", Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) + "px");
+    /* anything under 100px is not a keyboard: iOS Home Screen apps can be off by the status bar's height */
+    const kb = Math.round(innerHeight - vv.height - vv.offsetTop);
+    rootStyle.setProperty("--kb", (kb > 100 ? kb : 0) + "px");
     rootStyle.setProperty("--vvh", Math.round(vv.height) + "px");
   };
   vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit();
