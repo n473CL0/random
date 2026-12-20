@@ -45,6 +45,7 @@ Keeping to this rule keeps the look consistent, and stops a group of invaders on
 
 - Cluster badges (`.cl`, `index.html:308`) change from circles to small squares with one pixel clipped off each corner, like a sprite's outline. The colours stay as they are.
 - Do the same for the route stop markers (`.stopm`), the selected ring (`sel-ring`) and the facts chips in the invader sheet (`.chip`).
+- The selected ring is drawn in the ink colour (dark in light mode, light in dark mode), not pink, so it doesn't compete with the pink invaders.
 - The points filter (`.ptchips`) is a control, so it stays rounded.
 - Sheets, the drawer, buttons and the search bar keep their current rounded corners. They're the comfortable, touchable surfaces.
 
@@ -79,11 +80,12 @@ harder to read at a glance than "240 m · 3 min".
 
 ### 7. A tiny loading invader
 
-If `invaders.json` takes longer than about a second to load, show a single sprite stepping across the dock instead of a spinner, keeping the "Loading invaders…" text. Don't show anything for fast loads.
+If `invaders.json` takes longer than about a second to load, show a single sprite stepping across the dock in place of the spinner and the "Loading invaders…" text (keep that text for screen readers). Don't show anything for fast loads.
 
-### 8. A blinking cursor in the empty search bar
+### 8. A blinking cursor when you tap search
 
-The search placeholder gets a blinking block cursor, like the arcade's text prompt. It disappears as soon as you type.
+Only while the search field is focused and empty: the placeholder text hides and a blinking pink block shows in its place, like the arcade's text prompt.
+As soon as you type, it becomes the normal cursor. When the field isn't focused, the placeholder shows as today with no cursor.
 
 ## Order
 

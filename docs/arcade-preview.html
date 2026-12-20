@@ -109,7 +109,7 @@ section.card{background:var(--bg);border:1px solid var(--line);border-radius:20p
 .ring{position:absolute;width:38px;height:38px;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%;
   background:rgba(255,68,233,.18);box-shadow:inset 0 0 0 3px #ff44e9}
 .ringp{position:absolute;width:40px;height:40px;transform:translate(-50%,-50%);pointer-events:none;--s:4px;
-  background:#ff44e9;padding:3px}
+  background:var(--ink);padding:3px}
 .ringp > i{display:block;width:100%;height:100%;background:var(--map);--s:3px}
 .ringp.in{animation:ringIn .15s steps(3) both}
 @keyframes ringIn{from{transform:translate(-50%,-50%) scale(1.5);opacity:0}}
@@ -153,13 +153,20 @@ section.card{background:var(--bg);border:1px solid var(--line);border-radius:20p
 .spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--fill-2);border-top-color:var(--ink-2);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .walker{position:absolute;top:50%;left:18px;width:22px;height:16px;margin-top:-8px;image-rendering:pixelated;animation:walk 3.2s steps(16) infinite}
-@keyframes walk{to{left:calc(100% - 190px)}}
-.dock .lbl{margin-left:auto}
+@keyframes walk{to{left:calc(100% - 40px)}}
 
 /* ---------- search ---------- */
 .search{height:58px;border-radius:999px;background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 18px;color:var(--ink-2);font-size:16px;box-shadow:var(--shadow)}
 .search svg{width:20px;height:20px;flex:none}
-.cur{display:inline-block;width:9px;height:18px;background:var(--pink);margin-right:2px;vertical-align:-3px;animation:blink 1.06s steps(1) infinite}
+.search{cursor:text}
+.fld{position:relative;flex:1;min-width:0}
+.fld input{width:100%;height:44px;border:0;padding:0;background:none;font:inherit;font-size:16px;color:var(--ink);outline:none}
+.fld input::placeholder{color:var(--ink-2)}
+.cur{position:absolute;left:0;top:50%;width:9px;height:18px;margin-top:-9px;background:var(--pink);display:none;animation:blink 1.06s steps(1) infinite;pointer-events:none}
+.new .fld input{caret-color:var(--pink)}
+.new .fld input:focus::placeholder{color:transparent}
+.new .fld input:focus:placeholder-shown{caret-color:transparent}
+.new .fld input:focus:placeholder-shown + .cur{display:block}
 @keyframes blink{50%{opacity:0}}
 
 /* ---------- typography sample ---------- */
@@ -274,21 +281,21 @@ footer{color:var(--ink-2);font-size:13px;text-align:center;margin-top:24px}
 
   <section class="card">
     <h2><span>07</span>Loading invader (only if loading is slow)</h2>
-    <p>If the invader list takes over a second, one sprite steps across the dock instead of a spinner. Fast loads show nothing.</p>
+    <p>If the invader list takes over a second, one sprite steps across the dock in place of the spinner and text. Fast loads show nothing.</p>
     <p class="why">Means: <b>invaders on their way</b>.</p>
     <div class="cmp">
       <div class="side old"><span class="tag">Now</span><div class="dock"><span class="spin"></span>Loading invaders…</div></div>
-      <div class="side new"><span class="tag">Proposed</span><div class="dock"><canvas class="walker" data-sprite="walk"></canvas><span class="lbl">Loading invaders…</span></div></div>
+      <div class="side new"><span class="tag">Proposed</span><div class="dock" role="status" aria-label="Loading invaders"><canvas class="walker" data-sprite="walk"></canvas></div></div>
     </div>
   </section>
 
   <section class="card">
-    <h2><span>08</span>Blinking cursor in the empty search bar</h2>
-    <p>Like the arcade’s text prompt. It goes away as soon as you type.</p>
+    <h2><span>08</span>Blinking cursor when you tap search</h2>
+    <p>When you tap the search bar, the placeholder text clears and a blinking block waits for you, like the arcade’s text prompt. As soon as you type, it becomes the normal cursor. Tap each bar to try it.</p>
     <p class="why">Means: <b>type here</b>. The bar itself stays rounded: it’s a control.</p>
     <div class="cmp">
-      <div class="side old"><span class="tag">Now</span><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search invaders or cities</div></div>
-      <div class="side new"><span class="tag">Proposed</span><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span><span class="cur"></span>Search invaders or cities</span></div></div>
+      <div class="side old"><span class="tag">Now</span><label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="fld"><input type="search" placeholder="Search invaders or cities" aria-label="Search (now)"></span></label></div>
+      <div class="side new"><span class="tag">Proposed</span><label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="fld"><input type="search" placeholder="Search invaders or cities" aria-label="Search (proposed)"><span class="cur"></span></span></label></div>
     </div>
   </section>
 
