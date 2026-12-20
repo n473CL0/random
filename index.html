@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <script>
 /* The version number lets the app notice when the website has been updated. Bump it with every change. */
-window.APP_VERSION = "2.10.3";
+window.APP_VERSION = "2.10.6";
 /* iPhone screen corner radius (points), by screen size, so panels in the corners can follow the curve */
 (function () {
   if (!/iPhone/.test(navigator.userAgent)) return;
@@ -35,7 +35,28 @@ window.APP_VERSION = "2.10.3";
     root.classList.toggle("rnd", on);
     root.style.setProperty("--dev-r", (R || 47) + "px");
   }
+  /* the document is a status bar taller than what iOS thinks the window is, so keep it from scrolling */
+  addEventListener("scroll", function () { if (root.classList.contains("short") && (scrollX || scrollY)) scrollTo(0, 0); }, {passive: true});
   fit(); addEventListener("resize", fit); addEventListener("DOMContentLoaded", fit);
+})();
+/* Home Screen app on iOS 26+: WebKit can report the page one status bar shorter than the screen
+   (WebKit bug 313800), leaving an empty strip at the bottom. CSS viewport units are short too, so
+   measure the gap and, when there is one, size the body to the whole screen and make it the box
+   that fixed elements are placed in: the map, search bar and panels then reach the real bottom. */
+(function () {
+  var root = document.documentElement;
+  if (!(navigator.standalone === true || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches)) return;
+  if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.userAgent.indexOf("Macintosh") > -1 && navigator.maxTouchPoints > 1)) return;
+  function fit() {
+    var full = innerWidth > innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+    var gap = full - innerHeight;
+    var on = gap >= 20 && gap <= 120;
+    root.classList.toggle("short", on);
+    root.style.setProperty("--fullh", (on ? full : innerHeight) + "px");
+    window.VIEWPORT_GAP = on ? gap : 0;
+  }
+  fit(); addEventListener("resize", fit); addEventListener("orientationchange", function () { setTimeout(fit, 300); });
+  addEventListener("pageshow", fit); document.addEventListener("visibilitychange", fit);
 })();
 window.showFatal = function (title, detail) {
   var box = document.getElementById("fatal");
@@ -95,6 +116,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--canvas);color:va
 /* Home Screen app: iOS can make the page one status bar short, leaving an empty strip at the bottom.
    The large-viewport unit is always the whole screen, so the map always reaches the bottom edge. */
 @supports (height:100lvh){#map{bottom:auto;height:100lvh}}
+/* the measured fix (see the script at the top). iOS shows the page in the whole screen but clips anything
+   the root element hides to the short layout area, so: no overflow clipping on html or body (it would clip
+   to the short area), a document as tall as the screen, and a body that is the box the fixed elements sit
+   in (contain:paint) and clips them to the real screen instead. */
+html.short{height:var(--fullh);overflow:visible;overscroll-behavior:none}
+html.short body{height:var(--fullh);overflow:visible;contain:paint;position:relative}
+html.short #map{top:0;bottom:auto;height:var(--fullh)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
@@ -893,11 +921,17 @@ function updateClusters() {
     el.setAttribute("aria-label", `${live} invaders still up${dead ? ` and ${dead} destroyed` : ""} here, zoom in`);
     el.addEventListener("click", async ev => {
       ev.stopPropagation();
+      /* the source can be gone (the map style is reloading) or unclustered; then just zoom in two steps */
       const src = map.getSource("inv");
-      const z = await new Promise((res, rej) => {
-        const r = src.getClusterExpansionZoom(id, (err, zz) => err ? rej(err) : res(zz));
-        if (r && typeof r.then === "function") r.then(res, rej);
-      });
+      let z = map.getZoom() + 1.7;
+      if (src && typeof src.getClusterExpansionZoom === "function") {
+        try {
+          z = await new Promise((res, rej) => {
+            const r = src.getClusterExpansionZoom(id, (err, zz) => err ? rej(err) : res(zz));
+            if (r && typeof r.then === "function") r.then(res, rej);
+          });
+        } catch (e) { /* keep the fallback zoom */ }
+      }
       map.easeTo({center: f.geometry.coordinates, zoom: Math.min(z + .3, 18)});
     });
     clusterMarkers.set(id, new maplibregl.Marker({element: el}).setLngLat(f.geometry.coordinates).addTo(map));
@@ -1291,7 +1325,7 @@ function openSettings() {
   sheet.querySelectorAll("[data-style]").forEach(b => b.onclick = () => {
     if (prefs.style === b.dataset.style) return;
     prefs.style = b.dataset.style; savePrefs();
-    map.setStyle(STYLES[prefs.style].style);
+    resetClusters(); map.setStyle(STYLES[prefs.style].style);
     sheet.querySelectorAll("[data-style]").forEach(x => x.setAttribute("aria-pressed", x === b));
   });
   $("#tDes").onchange = e => { prefs.hideDestroyed = e.target.checked; savePrefs(); refreshData(); };
@@ -1537,7 +1571,7 @@ if (window.visualViewport) {
   const fit = () => {
     /* anything under 100px is not a keyboard: iOS Home Screen apps can be off by the status bar's height */
     const kb = Math.round(innerHeight - vv.height - vv.offsetTop);
-    rootStyle.setProperty("--kb", (kb > 100 ? kb : 0) + "px");
+    rootStyle.setProperty("--kb", (kb > 100 ? kb + (window.VIEWPORT_GAP || 0) : 0) + "px");
     rootStyle.setProperty("--vvh", Math.round(vv.height) + "px");
   };
   vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit();
