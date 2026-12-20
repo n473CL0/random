@@ -135,7 +135,7 @@ button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
 .glass{background:var(--bg);border:1px solid var(--line);box-shadow:var(--shadow)}
 .px{font-family:var(--pixel)}
-.near .d,.row .n,.dr-card .big,.stat-row b,.progress .big,.big-time{font-variant-numeric:tabular-nums}
+.row .n,.dr-card .big,.stat-row b,.progress .big,.big-time{font-variant-numeric:tabular-nums}
 
 /* one icon set: the text ✕ in close buttons is drawn as a line icon */
 .sh-close,#qclear,.pb-x,.dr-x{font-size:0 !important;color:var(--ink-2)}
@@ -159,6 +159,8 @@ body.selecting #dock,body.navving #dock{display:none}
   background:var(--bg);border:1px solid var(--line);box-shadow:var(--shadow)}
 .chip-btn svg{width:18px;height:18px;flex:none}
 .chip-btn .pxi{width:17px;height:13px;color:var(--pink-text)}
+.chip-btn[aria-pressed="true"]{background:#007aff;border-color:#007aff;color:#fff}
+.chip-btn[aria-pressed="true"] .pxi{color:#fff}
 #top{position:relative}
 #searchbar{display:flex;align-items:center;gap:4px;min-height:58px;padding:6px 6px 6px 16px;border-radius:var(--pill)}
 #searchbar .brand{display:grid;place-items:center;color:var(--ink-2)}
@@ -266,11 +268,6 @@ body.drawer-open #scrim{opacity:1;pointer-events:auto}
   font-size:13px;font-weight:600;color:inherit;text-decoration:none;text-align:center}
 .act:hover{background:var(--fill-2)}
 .act svg{width:22px;height:22px}
-.near{list-style:none;margin:0 -20px;padding:0}
-.near li button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 20px;text-align:left}
-.near li button:hover{background:var(--fill)}
-.near .arrow{width:24px;height:24px;color:var(--pink-text);flex:none}
-.near .d{margin-left:auto;font-size:14px;font-weight:600;color:var(--ink-2);white-space:nowrap}
 .seg{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:2px;padding:3px;border-radius:var(--pill);background:var(--fill-2);margin-bottom:16px}
 .seg button{min-height:36px;padding:4px 8px;border-radius:var(--pill);font-size:13px;font-weight:600;color:var(--ink-2)}
 .seg button[aria-pressed=true]{background:var(--raised);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -833,7 +830,7 @@ const map = new maplibregl.Map({container: "map", style: STYLES[prefs.style].sty
 map.addControl(new maplibregl.NavigationControl({showZoom: false, visualizePitch: true}), "top-right");
 
 const EMPTY = {type: "FeatureCollection", features: []};
-let routeGeo = EMPTY, selGeo = EMPTY, areaGeo = EMPTY, focusIds = null;
+let routeGeo = EMPTY, selGeo = EMPTY, areaGeo = EMPTY, focusIds = null, nearGeo = EMPTY;
 
 function buildGeoJSON() {
   const features = [];
@@ -864,6 +861,7 @@ function addLayers() {
   add("area", {type: "geojson", data: areaGeo});
   add("route", {type: "geojson", data: routeGeo});
   add("sel", {type: "geojson", data: selGeo});
+  add("near", {type: "geojson", data: nearGeo});
   if (!map.getLayer("acc-fill")) {
     map.addLayer({id: "acc-fill", type: "fill", source: "acc", paint: {"fill-color": "#007aff", "fill-opacity": .12}});
     map.addLayer({id: "acc-line", type: "line", source: "acc", paint: {"line-color": "#007aff", "line-opacity": .35, "line-width": 1}});
@@ -876,6 +874,11 @@ function addLayers() {
       paint: {"line-color": ["match", ["get", "kind"], "ride", "#ff44e9", "#333333"], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3.5, 17, 8]}});
     map.addLayer({id: "sel-ring", type: "circle", source: "sel",
       paint: {"circle-radius": 17, "circle-color": "rgba(255,68,233,.18)", "circle-stroke-color": "#ff44e9", "circle-stroke-width": 3}});
+  }
+  if (!map.getLayer("near-ring")) {
+    map.addLayer({id: "near-ring", type: "circle", source: "near",
+      paint: {"circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 13, 16, 18, 19, 24], "circle-color": "rgba(0,122,255,.14)",
+        "circle-stroke-color": "#007aff", "circle-stroke-width": 2.5}}, map.getLayer("inv") ? "inv" : undefined);
   }
   if (!map.getLayer("inv")) {
     map.addLayer({id: "inv", type: "symbol", source: "inv", filter: ["!", ["has", "point_count"]],
@@ -1254,30 +1257,48 @@ setInterval(() => { if (loc.me && Date.now() - loc.me.t > 60000) meEl.classList.
 if (prefs.locationOn) startLocation({fly: !hash.lat});
 
 /* ================= nearby ================= */
-function openNearby() {
+/* Nearby: show where you are and ring the closest invaders you haven't flashed, right on the map */
+let nearOn = false, nearPending = false, nearRefresh = 0;
+function nearList() {
+  const all = INV.filter(v => (flashable(v) || v.s === 4) && !flashed.has(v.id) && pointsOk(v))
+    .map(v => ({v, d: distM(loc.me, v)})).sort((a, b) => a.d - b.d);
+  const close = all.slice(0, 12).filter(x => x.d <= 1500);
+  return close.length >= 3 ? close : all.slice(0, 3);
+}
+function drawNear(fit) {
+  const list = nearList();
+  nearGeo = {type: "FeatureCollection", features: list.map(({v}) => ({type: "Feature", properties: {}, geometry: {type: "Point", coordinates: [v.lng, v.lat]}}))};
+  map.getSource("near")?.setData(nearGeo);
+  if (!fit) return;
+  if (!list.length) { toast("No unflashed invaders left to find!"); return; }
+  setMode("off");               // don't let following the blue dot undo the overview
+  const b = new maplibregl.LngLatBounds([loc.me.lng, loc.me.lat], [loc.me.lng, loc.me.lat]);
+  list.forEach(({v}) => b.extend([v.lng, v.lat]));
+  map.fitBounds(b, {padding: {top: 90, bottom: 170, left: 50, right: 60}, maxZoom: 17, duration: 900, bearing: 0});
+  const d = list[0].d;
+  toast(d > 1500 ? `The closest unflashed invader is ${fmtDist(d)} away.` : `${list.length} closest invaders you haven’t flashed`);
+}
+function showNearby() {
+  closeSheet();
   if (!loc.me) {
-    openSheet("near", head("Nearby invaders", "Closest mosaics you haven’t flashed yet.") +
-      (loc.waiting ? `<p class="hint">Finding you…</p>` : `<div class="actions"><button class="btn blue" id="nearLoc">Use my location</button></div>`));
-    const b = $("#nearLoc");
-    if (b) b.onclick = () => { if (startLocation({fly: false})) openNearby(); };
+    if (!startLocation({fly: false})) return;
+    nearPending = true; setNearOn(true);
+    toast("Finding you…");
     return;
   }
-  const list = INV.filter(v => (flashable(v) || v.s === 4) && !flashed.has(v.id) && pointsOk(v))
-    .map(v => ({v, d: distM(loc.me, v)})).sort((a, b) => a.d - b.d).slice(0, 25);
-  const h = loc.headingLive ? loc.heading ?? 0 : 0;
-  openSheet("near", head("Nearby invaders", "Closest mosaics you haven’t flashed yet.") + `
-    <ul class="near">${list.map(({v, d}) => `
-      <li><button data-id="${esc(v.id)}">
-        <svg class="arrow" viewBox="0 0 24 24" style="transform:rotate(${(bearing(loc.me, v) - h).toFixed(0)}deg)"><path fill="currentColor" d="M12 3l6 17-6-4-6 4z"/></svg>
-        <span class="t"><b class="px">${esc(v.id)}</b><br><small style="color:var(--ink-2)">${esc(v.city)}${v.pts != null ? ` · ${v.pts} pts` : ""}</small></span>
-        <span class="d">${fmtDist(d)}</span></button></li>`).join("")}</ul>`);
-  sheet.querySelectorAll(".near button").forEach(b => b.onclick = () => openInvader(BY_ID.get(b.dataset.id)));
+  setNearOn(true); nearRefresh = Date.now(); drawNear(true);
 }
-let nearRefresh = 0;
-locListeners.add(first => {
-  if (sheetFor?.type === "near" && (first || Date.now() - nearRefresh > 8000)) { nearRefresh = Date.now(); openNearby(); }
+function setNearOn(on) {
+  nearOn = on;
+  $("#nearBtn").setAttribute("aria-pressed", on);
+  if (!on) { nearPending = false; nearGeo = EMPTY; map.getSource("near")?.setData(EMPTY); }
+}
+locListeners.add(() => {
+  if (nearPending) { nearPending = false; nearRefresh = Date.now(); drawNear(true); }
+  else if (nearOn && Date.now() - nearRefresh > 8000) { nearRefresh = Date.now(); drawNear(false); }
 });
-$("#nearBtn").onclick = () => sheetFor?.type === "near" ? closeSheet() : openNearby();
+$("#nearBtn").onclick = () => nearOn ? setNearOn(false) : showNearby();
+$("#nearBtn").setAttribute("aria-pressed", false);
 
 /* ================= settings ================= */
 function openSettings() {
@@ -1292,7 +1313,7 @@ function openSettings() {
     <p class="label" style="margin:14px 0 8px">Show invaders worth</p>
     <div class="ptchips" role="group" aria-label="Filter by points">${["all", ...PT_KEYS, "other"].map(k =>
       `<button data-pts="${k}" aria-pressed="${k === "all" ? !prefs.pts.length : prefs.pts.includes(k)}">${k === "all" ? "All" : k === "other" ? "Other" : k + " pts"}</button>`).join("")}</div>
-    <p class="small" style="margin:0 0 4px">Also used for routes and the nearby list.</p>
+    <p class="small" style="margin:0 0 4px">Also used for routes and Nearby.</p>
     <label class="tog">Speak directions out loud<input type="checkbox" id="tVoice" ${prefs.voice ? "checked" : ""}></label>
     <label class="tog">Tell me when I walk past an invader<input type="checkbox" id="tDetect" ${prefs.detector ? "checked" : ""}></label>
     <label class="tog">Keep the screen on while the app is open<input type="checkbox" id="tAwake" ${prefs.awake ? "checked" : ""}></label>
@@ -1402,7 +1423,7 @@ drawer.addEventListener("click", e => {
   const b = e.target.closest("[data-go]"); if (!b) return;
   closeDrawer();
   const go = b.dataset.go;
-  if (go === "near") openNearby();
+  if (go === "near") showNearby();
   else if (go === "routes" || go === "saved") { if (nav) toast("Finish or end your current route first."); else openRoutes(go === "saved" ? "saved" : undefined); }
   else if (go === "import") openImport();
   else if (go === "settings") openSettings();
