@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <script>
 /* The version number lets the app notice when the website has been updated. Bump it with every change. */
-window.APP_VERSION = "2.10.6";
+window.APP_VERSION = "2.10.7";
 /* iPhone screen corner radius (points), by screen size, so panels in the corners can follow the curve */
 (function () {
   if (!/iPhone/.test(navigator.userAgent)) return;
@@ -802,7 +802,8 @@ const GLYPHS = [
     .some(([dx, dy]) => (GLYPH[y + dy]?.[x + dx] || ".") !== "X") ? "X" : ".").join("")),
   ["...XXXXX...","..XX...XX..",".......XX..",".....XXX...","....XX.....","....XX.....","...........","....XX....."]
 ];
-const TICK = ["....X", "...X.", "X.X..", ".X..."];
+/* flashed: a big tick drawn right across the (faded) invader */
+const TICK = ["......X", ".....XX", "X...XX.", "XX.XX..", ".XXX...", "..X...."];
 function drawInvader(canvas, color, {scale = 4, alpha = 1, outline = "#fff", glyph = GLYPH, tick = false} = {}) {
   const W = GLYPH[0].length + 2, H = GLYPH.length + 2;
   canvas.width = W * scale; canvas.height = H * scale;
@@ -814,10 +815,11 @@ function drawInvader(canvas, color, {scale = 4, alpha = 1, outline = "#fff", gly
   }
   g.fillStyle = color;
   glyph.forEach((row, y) => [...row].forEach((c, x) => { if (c === "X") g.fillRect((x + 1) * scale, (y + 1) * scale, scale, scale); }));
-  if (tick) {   // flashed: a small green tick in the corner
+  if (tick) {   // flashed: a green tick with a white edge across the whole invader
     g.globalAlpha = 1;
-    const ox = W - 6, oy = H - 5;
-    g.fillStyle = "#fff"; g.fillRect((ox - .5) * scale, (oy - .5) * scale, 6 * scale, 5 * scale);
+    const ox = 3, oy = 2;
+    g.fillStyle = "#fff";
+    TICK.forEach((row, y) => [...row].forEach((c, x) => { if (c === "X") g.fillRect((ox + x - 1) * scale, (oy + y - 1) * scale, 3 * scale, 3 * scale); }));
     g.fillStyle = "#1f9d4c";
     TICK.forEach((row, y) => [...row].forEach((c, x) => { if (c === "X") g.fillRect((ox + x) * scale, (oy + y) * scale, scale, scale); }));
   }
@@ -852,7 +854,7 @@ function addSprites() {
   S_COLOR.forEach((col, i) => [0, 1].forEach(f => {
     const name = `inv-${i}-${f}`;
     if (map.hasImage(name)) return;
-    const c = drawInvader(document.createElement("canvas"), col, {alpha: f ? .38 : 1, glyph: GLYPHS[i], tick: !!f});
+    const c = drawInvader(document.createElement("canvas"), col, {alpha: f ? .5 : 1, glyph: GLYPHS[i], tick: !!f});
     map.addImage(name, c.getContext("2d").getImageData(0, 0, c.width, c.height), {pixelRatio: 2});
   }));
 }
@@ -990,7 +992,7 @@ const fmtDist = m => m < 1000 ? `${Math.max(5, Math.round(m / 5) * 5)} m` : m < 
 const fmtDur = min => { min = Math.max(1, Math.round(min)); return min < 60 ? `${min} min` : `${Math.floor(min/60)} h${min % 60 ? ` ${min % 60} min` : ""}`; };
 const ll = a => ({lng: a[0], lat: a[1]});
 function spriteCanvas(v, scale = 3) {
-  return drawInvader(document.createElement("canvas"), S_COLOR[v.s], {scale, alpha: flashed.has(v.id) ? .38 : 1, outline: null, glyph: GLYPHS[v.s], tick: flashed.has(v.id)});
+  return drawInvader(document.createElement("canvas"), S_COLOR[v.s], {scale, alpha: flashed.has(v.id) ? .5 : 1, outline: null, glyph: GLYPHS[v.s], tick: flashed.has(v.id)});
 }
 function dirLink(p, mode = "w") {
   const dest = `${p.lat},${p.lng}`;
@@ -1320,7 +1322,7 @@ function openSettings() {
     <p class="small">Invader statuses as of ${DATA_AS_OF.toLocaleDateString(undefined, {day: "numeric", month: "long", year: "numeric"})}${DATA ? "" : " (couldn’t fetch the latest, showing the built-in copy)"}.</p>`);
   sheet.querySelectorAll(".legend span").forEach(sp => {
     const l = sp.dataset.l;
-    sp.prepend(drawInvader(document.createElement("canvas"), S_COLOR[l === "f" ? 0 : +l], {scale: 3, alpha: l === "f" ? .38 : 1, outline: null, glyph: GLYPHS[l === "f" ? 0 : +l], tick: l === "f"}));
+    sp.prepend(drawInvader(document.createElement("canvas"), S_COLOR[l === "f" ? 0 : +l], {scale: 3, alpha: l === "f" ? .5 : 1, outline: null, glyph: GLYPHS[l === "f" ? 0 : +l], tick: l === "f"}));
   });
   sheet.querySelectorAll("[data-style]").forEach(b => b.onclick = () => {
     if (prefs.style === b.dataset.style) return;
