@@ -135,7 +135,7 @@ button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
 .glass{background:var(--bg);border:1px solid var(--line);box-shadow:var(--shadow)}
 .px{font-family:var(--pixel)}
-.row .n,.dr-card .big,.stat-row b,.progress .big,.big-time{font-variant-numeric:tabular-nums}
+.near .d,.row .n,.dr-card .big,.stat-row b,.progress .big,.big-time{font-variant-numeric:tabular-nums}
 
 /* one icon set: the text ✕ in close buttons is drawn as a line icon */
 .sh-close,#qclear,.pb-x,.dr-x{font-size:0 !important;color:var(--ink-2)}
@@ -159,8 +159,6 @@ body.selecting #dock,body.navving #dock{display:none}
   background:var(--bg);border:1px solid var(--line);box-shadow:var(--shadow)}
 .chip-btn svg{width:18px;height:18px;flex:none}
 .chip-btn .pxi{width:17px;height:13px;color:var(--pink-text)}
-.chip-btn[aria-pressed="true"]{background:#007aff;border-color:#007aff;color:#fff}
-.chip-btn[aria-pressed="true"] .pxi{color:#fff}
 #top{position:relative}
 #searchbar{display:flex;align-items:center;gap:4px;min-height:58px;padding:6px 6px 6px 16px;border-radius:var(--pill)}
 #searchbar .brand{display:grid;place-items:center;color:var(--ink-2)}
@@ -237,6 +235,13 @@ body.drawer-open #scrim{opacity:1;pointer-events:auto}
   border-radius:var(--r-lg) var(--r-lg) 0 0;padding:8px 20px calc(var(--sab) + 18px);transform:translateY(calc(100% + 60px));
   transition:transform .32s cubic-bezier(.2,.9,.25,1),max-height .3s ease;max-height:80vh;overflow:auto;overscroll-behavior:contain;
   border:0;box-shadow:var(--shadow-up);background:var(--bg-scroll)}
+.near .d,.row .n,.dr-card .big,.stat-row b,.progress .big,.big-time{font-variant-numeric:tabular-nums}
+.near{list-style:none;margin:0 -20px;padding:0}
+.near li button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 20px;text-align:left}
+.near li button:hover{background:var(--fill)}
+.near .arrow{width:24px;height:24px;color:var(--pink-text);flex:none}
+.near .d{margin-left:auto;font-size:14px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.near-r{margin:-4px 0 10px}
 #sheet.half{max-height:min(46vh,520px)}
 #sheet.peek{max-height:calc(var(--sab) + 252px);overflow:hidden}
 #sheet.open{transform:none}
@@ -830,7 +835,7 @@ const map = new maplibregl.Map({container: "map", style: STYLES[prefs.style].sty
 map.addControl(new maplibregl.NavigationControl({showZoom: false, visualizePitch: true}), "top-right");
 
 const EMPTY = {type: "FeatureCollection", features: []};
-let routeGeo = EMPTY, selGeo = EMPTY, areaGeo = EMPTY, focusIds = null, nearGeo = EMPTY;
+let routeGeo = EMPTY, selGeo = EMPTY, areaGeo = EMPTY, focusIds = null;
 
 function buildGeoJSON() {
   const features = [];
@@ -861,7 +866,6 @@ function addLayers() {
   add("area", {type: "geojson", data: areaGeo});
   add("route", {type: "geojson", data: routeGeo});
   add("sel", {type: "geojson", data: selGeo});
-  add("near", {type: "geojson", data: nearGeo});
   if (!map.getLayer("acc-fill")) {
     map.addLayer({id: "acc-fill", type: "fill", source: "acc", paint: {"fill-color": "#007aff", "fill-opacity": .12}});
     map.addLayer({id: "acc-line", type: "line", source: "acc", paint: {"line-color": "#007aff", "line-opacity": .35, "line-width": 1}});
@@ -874,11 +878,6 @@ function addLayers() {
       paint: {"line-color": ["match", ["get", "kind"], "ride", "#ff44e9", "#333333"], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3.5, 17, 8]}});
     map.addLayer({id: "sel-ring", type: "circle", source: "sel",
       paint: {"circle-radius": 17, "circle-color": "rgba(255,68,233,.18)", "circle-stroke-color": "#ff44e9", "circle-stroke-width": 3}});
-  }
-  if (!map.getLayer("near-ring")) {
-    map.addLayer({id: "near-ring", type: "circle", source: "near",
-      paint: {"circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 13, 16, 18, 19, 24], "circle-color": "rgba(0,122,255,.14)",
-        "circle-stroke-color": "#007aff", "circle-stroke-width": 2.5}}, map.getLayer("inv") ? "inv" : undefined);
   }
   if (!map.getLayer("inv")) {
     map.addLayer({id: "inv", type: "symbol", source: "inv", filter: ["!", ["has", "point_count"]],
@@ -1021,7 +1020,7 @@ function openSheet(type, html, extra = {}) {
   if (prev?.type === "route" && type !== "route" && !nav) clearRouteDisplay();
   const sameRoute = prev?.type === "route" && type === "route" && sheet.classList.contains("open");
   const keepScroll = sameRoute ? sheet.scrollTop : 0;
-  setSheetSize(type === "route" ? (sameRoute ? sheetSize : "half") : "full");
+  setSheetSize(type === "route" ? (sameRoute ? sheetSize : "half") : type === "near" ? "half" : "full");
   sheet.innerHTML = `<div class="grab"></div>` + html;
   sheet.classList.add("open");
   sheet.scrollTop = keepScroll;
@@ -1038,7 +1037,7 @@ function closeSheet() {
    A route panel shrinks instead of closing (full → half → peek), and drags back up the same way. */
 (() => {
   let y0 = null, t0 = 0, dy = 0, dragging = false, canDrag = false, up = false, canUp = false;
-  const isRoute = () => sheetFor?.type === "route";
+  const isRoute = () => sheetFor?.type === "route" || sheetFor?.type === "near";
   sheet.addEventListener("touchstart", e => {
     if (!sheet.classList.contains("open") || e.touches.length > 1) return;
     y0 = e.touches[0].clientY; t0 = Date.now(); dy = 0; dragging = false; up = false;
@@ -1257,48 +1256,67 @@ setInterval(() => { if (loc.me && Date.now() - loc.me.t > 60000) meEl.classList.
 if (prefs.locationOn) startLocation({fly: !hash.lat});
 
 /* ================= nearby ================= */
-/* Nearby: show where you are and ring the closest invaders you haven't flashed, right on the map */
-let nearOn = false, nearPending = false, nearRefresh = 0;
-function nearList() {
+/* Nearby centres the map on you and lists the unflashed invaders in the part of the map you can see
+   (not under the sheet). Zoom in or out to shrink or grow the radius. */
+let nearFollow = false, nearRefresh = 0;
+const NEAR_HEAD = () => head("Nearby invaders", "Zoom the map in or out to change how far to look.");
+function nearRegion() {
+  // the part of the map the sheet doesn't cover
+  const W = map.getCanvas().clientWidth, H = map.getCanvas().clientHeight, r = sheet.getBoundingClientRect();
+  if (!sheet.classList.contains("open")) return {l: 0, t: 0, r: W, b: H};
+  return innerWidth >= 700 ? {l: Math.min(W, r.right), t: 0, r: W, b: H} : {l: 0, t: 0, r: W, b: Math.max(0, r.top)};
+}
+function centreOnMe(duration, zoomIn = false) {
+  const g = nearRegion(), W = map.getCanvas().clientWidth, H = map.getCanvas().clientHeight;
+  map.easeTo({center: [loc.me.lng, loc.me.lat], zoom: zoomIn ? Math.max(map.getZoom(), 15.5) : map.getZoom(),
+    offset: [(g.l + g.r - W) / 2, (g.t + g.b - H) / 2], duration});
+}
+function renderNearList() {
+  const ul = $("#nearList"); if (!ul || !loc.me) return;
+  const g = nearRegion(), p = map.project([loc.me.lng, loc.me.lat]);
+  const inView = p.x >= g.l && p.x <= g.r && p.y >= g.t && p.y <= g.b;
+  // measure from you when you're on screen, otherwise from the middle of the visible map
+  const c = inView ? p : {x: (g.l + g.r) / 2, y: (g.t + g.b) / 2};
+  const px = Math.max(0, Math.min(c.x - g.l, g.r - c.x, c.y - g.t, g.b - c.y));
+  const from = inView ? loc.me : ll(map.unproject([c.x, c.y]).toArray());
+  const radius = distM(from, ll(map.unproject([c.x + px, c.y]).toArray()));
   const all = INV.filter(v => (flashable(v) || v.s === 4) && !flashed.has(v.id) && pointsOk(v))
-    .map(v => ({v, d: distM(loc.me, v)})).sort((a, b) => a.d - b.d);
-  const close = all.slice(0, 12).filter(x => x.d <= 1500);
-  return close.length >= 3 ? close : all.slice(0, 3);
+    .map(v => ({v, d: distM(from, v)})).filter(x => x.d <= radius).sort((a, b) => a.d - b.d);
+  const list = all.slice(0, 60);
+  const h = loc.headingLive ? loc.heading ?? 0 : 0;
+  $("#nearR").textContent = `${all.length || "None"} you haven’t flashed within ${fmtDist(radius)} of ${inView ? "you" : "the map’s centre"}${all.length > list.length ? ` · showing the closest ${list.length}` : ""}`;
+  ul.innerHTML = list.length ? list.map(({v, d}) => `
+      <li><button data-id="${esc(v.id)}">
+        <svg class="arrow" viewBox="0 0 24 24" style="transform:rotate(${(bearing(from, v) - h).toFixed(0)}deg)"><path fill="currentColor" d="M12 3l6 17-6-4-6 4z"/></svg>
+        <span class="t"><b class="px">${esc(v.id)}</b><br><small style="color:var(--ink-2)">${esc(v.city)}${v.pts != null ? ` · ${v.pts} pts` : ""}</small></span>
+        <span class="d">${fmtDist(distM(loc.me, v))}</span></button></li>`).join("")
+    : `<li><p class="hint">Zoom out to look further.</p></li>`;
+  ul.querySelectorAll("button").forEach(b => b.onclick = () => openInvader(BY_ID.get(b.dataset.id)));
 }
-function drawNear(fit) {
-  const list = nearList();
-  nearGeo = {type: "FeatureCollection", features: list.map(({v}) => ({type: "Feature", properties: {}, geometry: {type: "Point", coordinates: [v.lng, v.lat]}}))};
-  map.getSource("near")?.setData(nearGeo);
-  if (!fit) return;
-  if (!list.length) { toast("No unflashed invaders left to find!"); return; }
-  setMode("off");               // don't let following the blue dot undo the overview
-  const b = new maplibregl.LngLatBounds([loc.me.lng, loc.me.lat], [loc.me.lng, loc.me.lat]);
-  list.forEach(({v}) => b.extend([v.lng, v.lat]));
-  map.fitBounds(b, {padding: {top: 90, bottom: 170, left: 50, right: 60}, maxZoom: 17, duration: 900, bearing: 0});
-  const d = list[0].d;
-  toast(d > 1500 ? `The closest unflashed invader is ${fmtDist(d)} away.` : `${list.length} closest invaders you haven’t flashed`);
-}
-function showNearby() {
-  closeSheet();
+function openNearby() {
   if (!loc.me) {
-    if (!startLocation({fly: false})) return;
-    nearPending = true; setNearOn(true);
-    toast("Finding you…");
+    if (!loc.waiting && !startLocation({fly: false})) return;
+    openSheet("near", NEAR_HEAD() + `<p class="hint">Finding you…</p>`);
     return;
   }
-  setNearOn(true); nearRefresh = Date.now(); drawNear(true);
+  openSheet("near", NEAR_HEAD() + `<p class="small near-r" id="nearR"></p><ul class="near" id="nearList"></ul>`);
+  setMode("off");              // the list keeps the map on you instead, above the sheet
+  nearFollow = true; nearRefresh = Date.now();
+  requestAnimationFrame(() => { centreOnMe(800, true); renderNearList(); });
 }
-function setNearOn(on) {
-  nearOn = on;
-  $("#nearBtn").setAttribute("aria-pressed", on);
-  if (!on) { nearPending = false; nearGeo = EMPTY; map.getSource("near")?.setData(EMPTY); }
-}
-locListeners.add(() => {
-  if (nearPending) { nearPending = false; nearRefresh = Date.now(); drawNear(true); }
-  else if (nearOn && Date.now() - nearRefresh > 8000) { nearRefresh = Date.now(); drawNear(false); }
+map.on("moveend", () => { if (sheetFor?.type === "near") renderNearList(); });
+map.on("dragstart", e => { if (e.originalEvent) nearFollow = false; });
+sheet.addEventListener("transitionend", e => {
+  if (e.target === sheet && e.propertyName === "max-height" && sheetFor?.type === "near" && loc.me) nearFollow ? centreOnMe(300) : renderNearList();
 });
-$("#nearBtn").onclick = () => nearOn ? setNearOn(false) : showNearby();
-$("#nearBtn").setAttribute("aria-pressed", false);
+locListeners.add(first => {
+  if (sheetFor?.type !== "near") return;
+  if (!$("#nearList")) { openNearby(); return; }            // was waiting for the first fix
+  if (Date.now() - nearRefresh < 4000 && !first) return;
+  nearRefresh = Date.now();
+  if (nearFollow) centreOnMe(600); else renderNearList();
+});
+$("#nearBtn").onclick = () => sheetFor?.type === "near" ? closeSheet() : openNearby();
 
 /* ================= settings ================= */
 function openSettings() {
@@ -1313,7 +1331,7 @@ function openSettings() {
     <p class="label" style="margin:14px 0 8px">Show invaders worth</p>
     <div class="ptchips" role="group" aria-label="Filter by points">${["all", ...PT_KEYS, "other"].map(k =>
       `<button data-pts="${k}" aria-pressed="${k === "all" ? !prefs.pts.length : prefs.pts.includes(k)}">${k === "all" ? "All" : k === "other" ? "Other" : k + " pts"}</button>`).join("")}</div>
-    <p class="small" style="margin:0 0 4px">Also used for routes and Nearby.</p>
+    <p class="small" style="margin:0 0 4px">Also used for routes and the nearby list.</p>
     <label class="tog">Speak directions out loud<input type="checkbox" id="tVoice" ${prefs.voice ? "checked" : ""}></label>
     <label class="tog">Tell me when I walk past an invader<input type="checkbox" id="tDetect" ${prefs.detector ? "checked" : ""}></label>
     <label class="tog">Keep the screen on while the app is open<input type="checkbox" id="tAwake" ${prefs.awake ? "checked" : ""}></label>
@@ -1423,7 +1441,7 @@ drawer.addEventListener("click", e => {
   const b = e.target.closest("[data-go]"); if (!b) return;
   closeDrawer();
   const go = b.dataset.go;
-  if (go === "near") showNearby();
+  if (go === "near") openNearby();
   else if (go === "routes" || go === "saved") { if (nav) toast("Finish or end your current route first."); else openRoutes(go === "saved" ? "saved" : undefined); }
   else if (go === "import") openImport();
   else if (go === "settings") openSettings();
