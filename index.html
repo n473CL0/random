@@ -743,12 +743,12 @@ const store = {
 };
 try { navigator.storage?.persist?.(); } catch {}
 const flashed = new Set(store.get("flashed", []));
-const prefs = Object.assign({pts: [], hideDestroyed: false, hideFlashed: false, locationOn: false, voice: true, alerts: true, loop: false, modes: [], routeLen: 120, cityStart: "station", cityRank: "count", detector: true, awake: false,
+const prefs = Object.assign({pts: [], hideDestroyed: false, hideFlashed: false, locationOn: false, voice: true, alerts: true, loop: false, modes: [], routeLen: 120, cityStart: "first", cityRank: "count", detector: true, awake: false,
   style: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"}, store.get("prefs", {}));
 if (!Array.isArray(prefs.modes)) prefs.modes = [];
 if (!Array.isArray(prefs.pts)) prefs.pts = [];
 if (![60, 120, 240].includes(prefs.routeLen)) prefs.routeLen = 120;
-if (!["station", "first", "me"].includes(prefs.cityStart)) prefs.cityStart = "station";
+if (!["first", "me"].includes(prefs.cityStart)) prefs.cityStart = "first";
 if (!["count", "pts"].includes(prefs.cityRank)) prefs.cityRank = "count";
 const saveFlashed = () => store.set("flashed", [...flashed]);
 const savePrefs = () => store.set("prefs", prefs);
@@ -1839,23 +1839,6 @@ function itinHTML(it, a, b, finalLabel) {
     <a class="maplink" href="${transitLink(a, b)}" target="_blank" rel="noopener">Open in Maps ›</a></div>`;
 }
 
-async function nearestStation(p) {
-  const q = `[out:json][timeout:8];(node(around:900,${p.lat},${p.lng})[railway~"^(station|halt|subway_entrance)$"];node(around:900,${p.lat},${p.lng})[public_transport=station];node(around:900,${p.lat},${p.lng})[railway=tram_stop];node(around:400,${p.lat},${p.lng})[highway=bus_stop];);out 60;`;
-  try {
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 9000);
-    const r = await fetch("https://overpass-api.de/api/interpreter", {method: "POST", signal: ctl.signal,
-      headers: {"Content-Type": "application/x-www-form-urlencoded"}, body: "data=" + encodeURIComponent(q)});
-    clearTimeout(t);
-    const j = await r.json();
-    const best = j.elements.filter(e => e.tags?.name).map(e => {
-      const kind = e.tags.highway === "bus_stop" ? "bus stop" : e.tags.railway === "tram_stop" ? "tram stop" : e.tags.railway === "subway_entrance" ? "station entrance" : "station";
-      const penalty = kind === "bus stop" ? 400 : kind === "tram stop" ? 200 : 0;
-      return {lat: e.lat, lng: e.lon, name: e.tags.name, kind, score: d(p, {lat: e.lat, lng: e.lon}) + penalty};
-    }).sort((a, b) => a.score - b.score)[0];
-    return best || null;
-  } catch { return null; }
-}
-
 /* ---------- suggested routes for a city (worked out on the phone) ----------
    Areas come from every invader that can be flashed, flashed or not and whatever its points, so they stay the same
    while you flash them; each route then lists only what's left. Every such invader is in exactly one area. */
@@ -1942,14 +1925,7 @@ function rememberTime(key, min) {
   const keys = Object.keys(routeTimes); if (keys.length > 300) keys.slice(0, keys.length - 300).forEach(k => delete routeTimes[k]);
   store.set("routeTimes", routeTimes);
 }
-/* nearest station to where an area's route begins, remembered on the device */
-const areaStations = (() => { const o = store.get("areaStations", {}); return o && typeof o === "object" ? o : {}; })();
-async function areaStation(first) {
-  if (areaStations[first.id]) return areaStations[first.id];
-  const st = await nearestStation(first);
-  if (st) { areaStations[first.id] = {lat: st.lat, lng: st.lng, name: st.name, kind: st.kind}; store.set("areaStations", areaStations); }
-  return st;
-}
+store.del("areaStations");   // left over from when routes started at a station
 /* the routes as they are right now: what's left in each area, with a time that counts the transport you ticked */
 function cityRoutes(city, len = prefs.routeLen) {
   const startMode = prefs.cityStart, loop = !!prefs.loop;
@@ -1959,8 +1935,7 @@ function cityRoutes(city, len = prefs.routeLen) {
     const vs = stops.map(id => BY_ID.get(id));
     let min = 0; for (let i = 1; i < vs.length; i++) min += legMin(vs[i - 1], vs[i]);
     if (loop && vs.length > 1) min += legMin(vs[vs.length - 1], vs[0]);
-    const station = startMode === "station" ? areaStations[stops[0]]?.name || null : null;
-    return {area: a, name: a.name, kind: "city", areaId: a.id, total: a.ids.length, stops, station,
+    return {area: a, name: a.name, kind: "city", areaId: a.id, total: a.ids.length, stops,
       est: min + vs.length * FIND_MIN, real: routeTimes[cityTimeKey(a.id, stops, startMode, loop)] || null,
       km: pathLen(vs) * DETOUR / 1000, pts: vs.reduce((s, v) => s + (v.pts || 0), 0)};
   }).filter(Boolean);
@@ -1996,7 +1971,7 @@ function showAreas(list, hi = -1) {
 async function openCityRoute(r) {
   const mode = prefs.cityStart, loop = !!prefs.loop;
   if (mode === "me" && !loc.me) {
-    if (!startLocation({fly: false})) { prefs.cityStart = "station"; savePrefs(); return openCityRoute(r); }
+    if (!startLocation({fly: false})) { prefs.cityStart = "first"; savePrefs(); return openCityRoute(r); }
     clearRouteDisplay();
     openSheet("route", head(esc(r.name), "Finding you…"));
     const once = () => { locListeners.delete(once); if (sheetFor?.type === "route" && !current) openCityRoute(r); };
@@ -2004,22 +1979,13 @@ async function openCityRoute(r) {
     return;
   }
   const keep = new Set(r.stops), ordered = r.area.ids.filter(id => keep.has(id));
-  let stops = ordered.map(id => BY_ID.get(id)), start = null, name = r.name, transit = false;
+  let stops = ordered.map(id => BY_ID.get(id)), start = null;
   if (mode === "me") start = {lat: loc.me.lat, lng: loc.me.lng, label: "You"};
-  else if (mode === "station") {
-    if (!areaStations[stops[0].id]) openSheet("route", head(esc(r.name), "Finding the nearest station…"));
-    const token = openCityRoute.token = {};
-    const st = await areaStation(stops[0]);
-    if (openCityRoute.token !== token || (sheetFor?.type !== "route" && sheetFor?.type !== "routes")) return;
-    if (st) { start = {lat: st.lat, lng: st.lng, label: st.name, kind: st.kind}; name = `${r.name} from ${st.name}`; transit = true; }
-    else toast("Couldn’t find a station nearby, so this starts at the first invader.");
-  }
-  const used = mode === "station" && !start ? "first" : mode;
   if (start) stops = orderStops(start, stops, loop);
   else if (loop) stops = orderStops(null, stops, true);
   const ids = stops.map(v => v.id);
-  await previewRoute({name, kind: "city", areaId: r.areaId, cityPick: r, loop, start, transit, stops: ids, removed: r.removed || 0,
-    timeKey: cityTimeKey(r.areaId, r.stops, used, loop)});
+  await previewRoute({name: r.name, kind: "city", areaId: r.areaId, cityPick: r, loop, start, stops: ids, removed: r.removed || 0,
+    timeKey: cityTimeKey(r.areaId, r.stops, mode, loop)});
 }
 
 /* ---------- generator ---------- */
@@ -2069,12 +2035,11 @@ async function generateRoute(next = false) {
     const seed = ranked.find(v => gen.usedCells.every(c => d(c, v) > 1500)) || ranked[0];
     gen.usedCells.push({lat: seed.lat, lng: seed.lng});
     const local = cands.filter(v => legMin(seed, v) < gen.minutes * (prefs.loop ? .5 : 1)).sort((a, b) => d(seed, a) - d(seed, b)).slice(0, 400);
-    const station = await nearestStation(seed);
-    const start = station ? {lat: station.lat, lng: station.lng, label: station.name, kind: station.kind} : {lat: seed.lat, lng: seed.lng, label: seed.id};
-    const stops = growRoute(start, local, gen.minutes, station ? null : seed, prefs.loop);
+    const start = {lat: seed.lat, lng: seed.lng, label: seed.id};
+    const stops = growRoute(start, local, gen.minutes, seed, prefs.loop);
     if (!stops.length) { routeFail("Couldn’t fit any invaders into that time. Try a longer walk."); return; }
     const area = cities.slice().sort((a, b) => d(a.center, seed) - d(b.center, seed))[0];
-    route = {name: (station ? `${prefs.loop ? "Loop" : "From"} ${station.name}` : `${area.name} ${prefs.loop ? "loop" : "area"}`), kind: "gen", transit: true, loop: prefs.loop, start, stops: stops.map(v => v.id)};
+    route = {name: `${area.name} ${prefs.loop ? "loop" : "area"}`, kind: "gen", transit: true, loop: prefs.loop, start, stops: stops.map(v => v.id)};
   }
   await previewRoute(route);
 }
@@ -2229,7 +2194,7 @@ function renderRouteSheet(route, loading) {
     </div>
     ${route.kind === "city" && !nav ? `
       <span class="label">Start from</span>
-      <div class="seg" role="group" style="margin-bottom:6px">${[["station", "A station"], ["first", "First invader"], ["me", "Where I am"]]
+      <div class="seg" role="group" style="margin-bottom:6px">${[["first", "First invader"], ["me", "Where I am"]]
         .map(([k, l]) => `<button data-cs="${k}" aria-pressed="${prefs.cityStart === k}">${l}</button>`).join("")}</div>
       <label class="tog" style="margin-bottom:10px">Loop back to the start<input type="checkbox" id="cityLoop" ${route.loop ? "checked" : ""}></label>` : ""}
     ${route.removed ? `<p class="small">You took ${route.removed} invader${route.removed === 1 ? "" : "s"} off this route. Tap <b>Save route</b> to keep this version.</p>` : ""}
@@ -2379,7 +2344,7 @@ function openRoutes(tab = routesTab) {
       ${lenSeg}${list.length > 1 ? rankSeg : ""}
       ${list.length ? list.map((r, i) => `<div class="srow">
         <button class="rcard copen" data-i="${i}"><span class="num">${r.stops.length}</span>
-          <span class="t"><b>${esc(r.name)}</b><small>${r.stops.length < r.total ? `${r.stops.length} of ${r.total} left · ` : ""}${r.real ? fmtDur(r.real) : "≈ " + fmtDur(r.est)}${activeModes().length ? "" : ` · ${r.km.toFixed(1)} km`} · ${r.pts} pts${r.station ? ` · from ${esc(r.station)}` : ""}</small></span></button>
+          <span class="t"><b>${esc(r.name)}</b><small>${r.stops.length < r.total ? `${r.stops.length} of ${r.total} left · ` : ""}${r.real ? fmtDur(r.real) : "≈ " + fmtDur(r.est)}${activeModes().length ? "" : ` · ${r.km.toFixed(1)} km`} · ${r.pts} pts</small></span></button>
         <button class="sbtn cmap" data-i="${i}" aria-label="Show ${esc(r.name)} on the map">Map</button></div>`).join("")
         : `<p class="hint">You’ve flashed everything that’s left here. Nice!</p>`}
       <p class="small">Every invader you haven’t flashed here is on exactly one route, and the areas stay the same as you flash them. Times include about ${FIND_MIN} minutes per invader${activeModes().length ? " and the transport you ticked in Make my own" : ""}. A time with ≈ is a rough guess; once you’ve opened a route it shows the real one.</p>`, {areas: true});
@@ -2412,7 +2377,7 @@ function openRoutes(tab = routesTab) {
       <p class="small" style="margin:0 0 12px">Tick what you’re happy to use. Every leg then says which bus or train to catch, where from and where to get off. Suggested routes and ones you pick use these too: the times in the Suggested list count them, and opening a route plans each bus or train.</p>
       <label class="tog" style="margin-bottom:14px">Loop back to where I started<input type="checkbox" id="loopTog" ${prefs.loop ? "checked" : ""}></label>
       <div class="actions"><button class="btn primary" id="genGo">Generate route</button></div>
-      <p class="small" style="margin:10px 0 18px">Skips invaders you’ve flashed. Tap “Next area” on a route you don’t like to get one somewhere else. “Somewhere new” starts you at a station in a busy area. The loop setting also applies when you pick invaders yourself.</p>
+      <p class="small" style="margin:10px 0 18px">Skips invaders you’ve flashed. Tap “Next area” on a route you don’t like to get one somewhere else. “Somewhere new” takes you to a busy area. The loop setting also applies when you pick invaders yourself.</p>
       <div class="actions"><button class="btn ghost" id="pickGo">Pick invaders on the map</button></div>`);
     $("#tRange").oninput = e => { gen.minutes = +e.target.value; $("#tLabel").textContent = fmtDur(gen.minutes); store.set("genMinutes", gen.minutes); };
     sheet.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { gen.mode = b.dataset.mode; sheet.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
@@ -2939,7 +2904,7 @@ const WHATS_NEW = [
 const WHATS_NEW_ROUTES = [
   ["🧩", "No invader left out", "Suggested routes now cover every invader you haven’t flashed in a city, each on exactly one route."],
   ["📌", "Areas that stay put", "Suggested areas no longer reshuffle as you flash. Each one shows how many are left, like “6 of 14 left”."],
-  ["🚉", "Start at a station", "Suggested routes start at the nearest station, the first invader or where you are, and can loop back to the start."],
+  ["🚩", "Choose where to start", "Suggested routes start at the first invader or where you are, and can loop back to the start."],
   ["⏱️", "Choose how long", "Pick routes of about 1 hour, 2 hours or half a day, and sort them by invaders or points per hour."],
   ["✅", "Truer times", "List times count the transport you ticked, and show the real time once you’ve opened a route."],
   ["🗺️", "See each area", "Tap Map next to a suggested route to see its area outlined on the map."],
