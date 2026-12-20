@@ -324,6 +324,8 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 .big-time{font-size:28px;font-weight:700;letter-spacing:-.02em}
 .rcard{display:flex;align-items:center;gap:14px;width:100%;padding:12px 0;border-bottom:1px solid var(--line);text-align:left}
 .rcard:last-child{border-bottom:0}
+body.areas-on .cl{opacity:.25!important;pointer-events:none}   /* let the route outlines show through */
+.rcard.hi .num{background:var(--pink);color:var(--charcoal)}
 .rcard .num{width:42px;height:42px;border-radius:12px;background:var(--charcoal);color:var(--pink);display:grid;place-items:center;font-family:var(--pixel);font-weight:700;font-size:15px;flex:none}
 .rcard .t{flex:1;min-width:0}
 .rcard b{display:block;font-size:15px;font-weight:600}
@@ -1030,6 +1032,10 @@ map.on("mouseenter", "inv", () => map.getCanvas().style.cursor = "pointer");
 map.on("mouseleave", "inv", () => map.getCanvas().style.cursor = "");
 map.on("click", e => {
   if (selecting || !map.getLayer("inv")) return;
+  if (sheetFor?.areas && routesPickArea && !map.queryRenderedFeatures(e.point, {layers: ["inv"]}).length) {
+    const a = map.queryRenderedFeatures(e.point, {layers: ["area-fill"]}).sort((x, y) => y.properties.hi - x.properties.hi)[0];
+    if (a) { routesPickArea(a.properties.i); return; }
+  }
   if (!map.queryRenderedFeatures(e.point, {layers: ["inv"]}).length && !["route", "routes"].includes(sheetFor?.type)) closeSheet();
 });
 /* remember the view in the address and on the device — at most once a second, because tilting or
@@ -1099,7 +1105,8 @@ function openSheet(type, html, extra = {}) {
   if (prev?.type === "route" && type !== "route" && !nav) clearRouteDisplay();
   const sameRoute = prev?.type === "route" && type === "route" && sheet.classList.contains("open");
   const keepScroll = sameRoute ? sheet.scrollTop : 0;
-  setSheetSize(type === "route" ? (sameRoute ? sheetSize : "half") : "full");
+  const sameAreas = prev?.areas && extra.areas && sheet.classList.contains("open");
+  setSheetSize(type === "route" ? (sameRoute ? sheetSize : "half") : extra.areas ? (sameAreas ? sheetSize : "half") : "full");
   sheet.innerHTML = `<div class="grab"></div>` + html;
   sheet.classList.add("open");
   sheet.scrollTop = keepScroll;
@@ -1117,7 +1124,7 @@ function closeSheet() {
    A route panel shrinks instead of closing (full → half → peek), and drags back up the same way. */
 (() => {
   let y0 = null, t0 = 0, dy = 0, dragging = false, canDrag = false, up = false, canUp = false;
-  const isRoute = () => sheetFor?.type === "route";
+  const isRoute = () => sheetFor?.type === "route" || !!sheetFor?.areas;   // also the suggested routes list, so the map stays in view
   sheet.addEventListener("touchstart", e => {
     if (!sheet.classList.contains("open") || e.touches.length > 1) return;
     y0 = e.touches[0].clientY; t0 = Date.now(); dy = 0; dragging = false; up = false;
@@ -1496,7 +1503,7 @@ drawer.addEventListener("click", e => {
   closeDrawer();
   const go = b.dataset.go;
   if (go === "near") openNearby();
-  else if (go === "routes" || go === "saved") { if (nav) toast("Finish or end your current route first."); else openRoutes(go === "saved" ? "saved" : undefined); }
+  else if (go === "routes" || go === "saved") { if (nav) toast("Finish or end your current route first."); else { routesFitFor = null; openRoutes(go === "saved" ? "saved" : undefined); } }
   else if (go === "import") openImport();
   else if (go === "settings") openSettings();
   else if (go === "share") shareApp();
@@ -2042,7 +2049,7 @@ function cityRoutes(city, len = prefs.routeLen) {
   return out.sort((a, b) => score(b) - score(a));
 }
 /* outline a suggested area on the map (the one under the mouse, or whose Map button was tapped) */
-function setAreaGeo(g) { areaGeo = g; map.getSource("area")?.setData(g); }
+function setAreaGeo(g) { areaGeo = g; map.getSource("area")?.setData(g); document.body.classList.toggle("areas-on", !!g.features.length); }
 function hull(pts) {
   // monotone chain convex hull of [lng, lat] points
   pts = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -2061,9 +2068,16 @@ function areaShape(ids) {
   }
   return [hull(pts)];
 }
+/* every suggested route in the city is outlined; the one picked is filled in */
 function showAreas(list, hi = -1) {
-  const r = list[hi];
-  setAreaGeo(r ? {type: "FeatureCollection", features: [{type: "Feature", properties: {hi: 1}, geometry: {type: "Polygon", coordinates: areaShape(r.stops)}}]} : EMPTY);
+  setAreaGeo({type: "FeatureCollection", features: list.map((r, i) => ({type: "Feature", properties: {hi: i === hi ? 1 : 0, i},
+    geometry: {type: "Polygon", coordinates: areaShape(r.stops)}})).sort((a, b) => a.properties.hi - b.properties.hi)});
+}
+function fitAreas(list) {
+  if (!list.length) return;
+  const bb = new maplibregl.LngLatBounds();
+  list.forEach(r => r.stops.forEach(id => { const v = BY_ID.get(id); bb.extend([v.lng, v.lat]); }));
+  map.fitBounds(bb, {padding: {top: 90, bottom: Math.round(innerHeight * .5), left: 40, right: 70}, maxZoom: 15, duration: 800});
 }
 /* open a suggested route, starting where the person chose */
 async function openCityRoute(r) {
@@ -2395,7 +2409,7 @@ function openSaved(s) {
 }
 
 /* ---------- routes sheet ---------- */
-let routesTab = "suggested", routesCity = null;
+let routesTab = "suggested", routesCity = null, routesFitFor = null, routesPickArea = null;
 function defaultCity() {
   const o = originPoint();
   return cities.filter(c => c.code !== "SPACE").reduce((a, b) => (d(o, b.center) < d(o, a.center) ? b : a));
@@ -2445,8 +2459,16 @@ function openRoutes(tab = routesTab) {
           <span class="t"><b>${esc(r.name)}</b><small>${r.stops.length < r.total ? `${r.stops.length} of ${r.total} left · ` : ""}${r.real ? fmtDur(r.real) : "≈ " + fmtDur(r.est)}${activeModes().length ? "" : ` · ${r.km.toFixed(1)} km`} · ${r.pts} pts</small></span></button>
         <button class="sbtn cmap" data-i="${i}" aria-label="Show ${esc(r.name)} on the map">Map</button></div>`).join("")
         : `<p class="hint">You’ve flashed everything that’s left here. Nice!</p>`}
-      <p class="small">Every invader you haven’t flashed here is on exactly one route, and the areas stay the same as you flash them. Times include about ${FIND_MIN} minutes per invader${activeModes().length ? " and the transport you ticked in Make my own" : ""}. A time with ≈ is a rough guess; once you’ve opened a route it shows the real one.</p>`, {areas: true});
+      <p class="small">Each pink outline on the map is one of these routes: tap one to find it in the list. Every invader you haven’t flashed here is on exactly one route, and the areas stay the same as you flash them. Times include about ${FIND_MIN} minutes per invader${activeModes().length ? " and the transport you ticked in Make my own" : ""}. A time with ≈ is a rough guess; once you’ve opened a route it shows the real one.</p>`, {areas: true});
+    let hiI = -1;
     showAreas(list);
+    if (routesFitFor !== routesCity) { routesFitFor = routesCity; fitAreas(list); }
+    routesPickArea = i => {
+      hiI = i; showAreas(list, i);
+      sheet.querySelectorAll(".copen").forEach(b => b.classList.toggle("hi", +b.dataset.i === i));
+      const row = sheet.querySelector(`.copen[data-i="${i}"]`);
+      if (row) { if (sheetSize === "peek") setSheetSize("half"); row.scrollIntoView({block: "nearest", behavior: "smooth"}); }
+    };
     $("#rCity").onchange = e => { routesCity = cities.find(c => c.name === e.target.value); openRoutes("suggested"); };
     sheet.querySelectorAll("[data-len]").forEach(b => b.onclick = () => { prefs.routeLen = +b.dataset.len; savePrefs(); openRoutes("suggested"); });
     sheet.querySelectorAll("[data-rank]").forEach(b => b.onclick = () => { prefs.cityRank = b.dataset.rank; savePrefs(); openRoutes("suggested"); });
@@ -2454,10 +2476,10 @@ function openRoutes(tab = routesTab) {
       const i = +b.dataset.i;
       b.onclick = () => openCityRoute(list[i]);
       b.onpointerenter = b.onfocus = () => showAreas(list, i);
-      b.onpointerleave = b.onblur = () => showAreas(list);
+      b.onpointerleave = b.onblur = () => showAreas(list, hiI);
     });
     sheet.querySelectorAll(".cmap").forEach(b => b.onclick = () => {
-      const r = list[+b.dataset.i]; showAreas(list, +b.dataset.i);
+      const r = list[+b.dataset.i]; hiI = +b.dataset.i; showAreas(list, hiI);
       const bb = new maplibregl.LngLatBounds(); r.stops.forEach(id => { const v = BY_ID.get(id); bb.extend([v.lng, v.lat]); });
       setSheetSize("half");
       map.fitBounds(bb, {padding: {top: 90, bottom: Math.round(innerHeight * .5), left: 40, right: 70}, maxZoom: 16, duration: 800});
@@ -2490,7 +2512,8 @@ function openRoutes(tab = routesTab) {
 }
 $("#routesBtn").onclick = () => {
   if (nav) { toast("Finish or end your current route first."); return; }
-  ["routes", "route"].includes(sheetFor?.type) ? closeSheet() : openRoutes();
+  if (["routes", "route"].includes(sheetFor?.type)) closeSheet();
+  else { routesFitFor = null; openRoutes(); }
 };
 
 /* ---------- pick invaders on the map ---------- */
