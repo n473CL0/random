@@ -18,7 +18,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <script>
 /* The version number lets the app notice when the website has been updated. Bump it with every change. */
-window.APP_VERSION = "2.10.6";
+window.APP_VERSION = "2.10.7";
+/* while the map loads: after a second, an invader walks across the search bar (removed when the map has loaded) */
+document.documentElement.classList.add("loading");
+setTimeout(function () { var r = document.documentElement; if (r.classList.contains("loading")) r.classList.add("slow"); }, 1000);
 /* iPhone screen corner radius (points), by screen size, so panels in the corners can follow the curve */
 (function () {
   if (!/iPhone/.test(navigator.userAgent)) return;
@@ -59,6 +62,7 @@ window.APP_VERSION = "2.10.6";
   addEventListener("pageshow", fit); document.addEventListener("visibilitychange", fit);
 })();
 window.showFatal = function (title, detail) {
+  document.documentElement.classList.remove("loading", "slow");
   var box = document.getElementById("fatal");
   if (!box) {
     box = document.createElement("div"); box.id = "fatal";
@@ -128,6 +132,10 @@ button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
 .glass{background:var(--bg);border:1px solid var(--line);box-shadow:var(--shadow)}
 .px{font-family:var(--pixel)}
+/* pixel corner: one step clipped off each corner, like a sprite's outline. Pixel shapes mean an invader;
+   rounded shapes are controls. (A clip also cuts off box-shadows, so outlines are an outer box.) */
+.pxc{--s:3px;clip-path:polygon(0 var(--s),var(--s) var(--s),var(--s) 0,calc(100% - var(--s)) 0,calc(100% - var(--s)) var(--s),100% var(--s),
+  100% calc(100% - var(--s)),calc(100% - var(--s)) calc(100% - var(--s)),calc(100% - var(--s)) 100%,var(--s) 100%,var(--s) calc(100% - var(--s)),0 calc(100% - var(--s)))}
 .near .d,.row .n,.dr-card .big,.stat-row b,.progress .big,.big-time{font-variant-numeric:tabular-nums}
 
 /* one icon set: the text ✕ in close buttons is drawn as a line icon */
@@ -159,6 +167,24 @@ body.selecting #dock,body.navving #dock{display:none}
 #q{flex:1;min-width:0;height:44px;padding:0 6px;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);outline:none}
 #q::-webkit-search-cancel-button,#q::-webkit-search-decoration{-webkit-appearance:none;display:none}
 #q::placeholder{color:var(--ink-2)}
+/* tapping search: the placeholder clears and a pixel block blinks until you type, like an arcade text prompt */
+#qwrap{position:relative;flex:1;min-width:0;display:flex}
+#q:focus::placeholder{color:transparent}
+#q{caret-color:var(--pink)}
+#q:focus:placeholder-shown{caret-color:transparent}
+.qcur{position:absolute;left:6px;top:50%;width:9px;height:18px;margin-top:-9px;background:var(--pink);display:none;pointer-events:none;animation:blink 1.06s steps(1) infinite}
+#q:focus:placeholder-shown + .qcur{display:block}
+@keyframes blink{50%{opacity:0}}
+/* loading: an invader steps across the search bar (only when loading is slow) */
+.qload{display:none;position:absolute;left:18px;top:50%;width:22px;height:16px;margin-top:-8px;color:var(--pink);pointer-events:none;animation:walk 3.2s steps(16) infinite}
+.qload svg{position:absolute;inset:0;width:100%;height:100%}
+.qload .fb{animation:pose .4s steps(1) infinite}
+.qload .fa{animation:pose .4s steps(1) infinite reverse}
+@keyframes pose{50%{opacity:0}}
+@keyframes walk{to{left:calc(100% - 40px)}}
+html.slow #searchbar{position:relative}
+html.slow #searchbar > :not(.qload){visibility:hidden}
+html.slow .qload{display:block}
 /* clear: a small filled circle inside the field (like iOS), on a full 44px tap target */
 #qclear{display:none;width:40px;height:44px;flex:none;color:var(--bg);
   background:radial-gradient(circle,var(--clear-bg) 0 10.5px,transparent 11px)}
@@ -213,7 +239,7 @@ body.drawer-open #scrim{opacity:1;pointer-events:auto}
 
 /* ---------- toast ---------- */
 #toast{position:fixed;z-index:30;left:50%;top:calc(var(--sat) + 16px);transform:translate(-50%,-8px);opacity:0;pointer-events:none;
-  padding:10px 18px;border-radius:var(--pill);font-size:14px;font-weight:500;transition:.25s;max-width:calc(100vw - 128px);text-align:center;
+  padding:10px 18px;border-radius:var(--pill);font-size:14px;font-weight:500;transition:transform .15s steps(3),opacity .15s steps(3);max-width:calc(100vw - 128px);text-align:center;
   background:var(--ink-btn);color:var(--on-ink-btn);border:0}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
@@ -239,6 +265,7 @@ body.drawer-open #scrim{opacity:1;pointer-events:auto}
 .chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:var(--pill);background:var(--fill-2);font-size:13px;font-weight:600}
 .chip i{width:8px;height:8px;border-radius:2px;display:inline-block}
 .chip.pinkchip{background:var(--pink-soft);color:var(--pink-text)}
+.facts .chip{border-radius:0}
 .hint{margin:0 0 16px;font-size:15px;line-height:1.5}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .btn{flex:1;min-width:120px;height:48px;padding:0 18px;border-radius:var(--pill);font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:inherit;transition:transform .1s}
@@ -305,14 +332,17 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 .chips button.old{background:var(--fill-2)}
 
 /* ---------- map markers: a group is a circle with how many invaders are in it ---------- */
-.cl{display:grid;place-items:center;border-radius:50%;padding:0;font-family:var(--ui);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;
-  color:var(--pink);background:var(--charcoal);box-shadow:0 0 0 2px var(--ring),0 3px 10px rgba(0,0,0,.28);cursor:pointer;line-height:1;transition:transform .15s}
+.cl{display:block;padding:2px;font-family:var(--pixel);font-weight:400;font-variant-numeric:tabular-nums;
+  color:var(--pink);background:var(--ring);filter:drop-shadow(0 3px 5px rgba(0,0,0,.28));cursor:pointer;line-height:1;transition:transform .15s}
+.cl > b{display:grid;place-items:center;width:100%;height:100%;background:var(--charcoal);font-weight:400;--s:2px}
 .cl:hover{transform:scale(1.08)}
 .cl.mostly-gone{color:#b3b3b3}
-.stopm{width:22px;height:22px;border-radius:7px;background:var(--charcoal);color:#fff;font:700 11px var(--ui);font-variant-numeric:tabular-nums;display:grid;place-items:center;
-  box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.35);pointer-events:none}
-.stopm.done{background:var(--slate)}
-.stopm.start{background:var(--pink);color:var(--on-pink);width:26px;height:26px;font-size:13px}
+.stopm{width:24px;height:24px;padding:2px;background:#fff;color:#fff;font:400 10px var(--pixel);font-variant-numeric:tabular-nums;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));pointer-events:none}
+.stopm > b{display:grid;place-items:center;width:100%;height:100%;background:var(--charcoal);font-weight:400;--s:2px}
+.stopm.done > b{background:var(--slate)}
+.stopm.start{width:28px;height:28px;font-size:12px}
+.stopm.start > b{background:var(--pink);color:var(--on-pink)}
 
 #selbar,#nav{position:fixed;z-index:10;left:calc(var(--sal) + 8px);right:calc(var(--sar) + 8px);bottom:calc(var(--sab) + 8px);max-width:480px;margin:0 auto;border-radius:var(--r-lg);padding:16px 18px;display:none}
 @media (min-width:700px){#selbar,#nav{left:calc(var(--sal) + 12px);right:auto;width:420px;margin:0}}
@@ -454,7 +484,8 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 .me.stale .me-dot{background:#8e8e93}
 .me.stale .me-halo{display:none}
 @keyframes halo{0%{transform:scale(1);opacity:.4}100%{transform:scale(3.4);opacity:0}}
-@media (prefers-reduced-motion:reduce){.me-halo{animation:none;opacity:.15;transform:scale(1.8)}#sheet,#drawer,#scrim,.btn{transition:none}}
+@media (prefers-reduced-motion:reduce){.me-halo{animation:none;opacity:.15;transform:scale(1.8)}#sheet,#drawer,#scrim,.btn,#toast{transition:none}
+  .qcur,.qload,.qload .fa{animation:none}.qload .fb{display:none}.qload{left:50%;margin-left:-11px}}
 /* map controls: compass up top, attribution clear of the dock */
 /* compass: same size, look and inset as the menu button opposite it (the extra .maplibregl-map beats
    MapLibre's own stylesheet, which loads after this one) */
@@ -513,10 +544,11 @@ html.rnd body.drawer-open #drawer{transform:none}
     <div id="results" class="glass"></div>
     <div id="searchbar" class="glass">
       <span class="brand" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
-      <input id="q" type="search" placeholder="Search an ID or city" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Search invaders and cities">
+      <span id="qwrap"><input id="q" type="search" placeholder="Search an ID or city" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Search invaders and cities"><span class="qcur" aria-hidden="true"></span></span>
       <button id="qclear" aria-label="Clear search">✕</button>
       <button id="qcancel" type="button">Cancel</button>
       <button id="locate" aria-label="Show my location"><svg viewBox="0 0 24 24" id="locIcon"></svg></button>
+      <span class="qload" role="img" aria-label="Loading invaders"><svg class="fa" viewBox="0 0 11 8" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1H2zM8 0h1v1H8zM3 1h1v1H3zM7 1h1v1H7zM2 2h7v1H2zM1 3h2v1H1zM4 3h3v1H4zM8 3h2v1H8zM0 4h11v1H0zM0 5h1v1H0zM2 5h7v1H2zM10 5h1v1H10zM0 6h1v1H0zM2 6h1v1H2zM8 6h1v1H8zM10 6h1v1H10zM3 7h2v1H3zM6 7h2v1H6z"/></svg><svg class="fb" viewBox="0 0 11 8" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1H2zM8 0h1v1H8zM0 1h1v1H0zM3 1h1v1H3zM7 1h1v1H7zM10 1h1v1H10zM0 2h1v1H0zM2 2h7v1H2zM10 2h1v1H10zM0 3h3v1H0zM4 3h3v1H4zM8 3h3v1H8zM0 4h11v1H0zM1 5h9v1H1zM2 6h1v1H2zM8 6h1v1H8zM1 7h1v1H1zM9 7h1v1H9z"/></svg></span>
     </div>
   </div>
 </div>
@@ -802,6 +834,21 @@ const GLYPHS = [
     .some(([dx, dy]) => (GLYPH[y + dy]?.[x + dx] || ".") !== "X") ? "X" : ".").join("")),
   ["...XXXXX...","..XX...XX..",".......XX..",".....XXX...","....XX.....","....XX.....","...........","....XX....."]
 ];
+/* the second pose for each shape, for the open invader's gentle "breathing" (destroyed ones never move) */
+const GLYPH_B = ["..X.....X..","X..X...X..X","X.XXXXXXX.X","XXX.XXX.XXX","XXXXXXXXXXX",".XXXXXXXXX.","..X.....X..",".X.......X."];
+const outlineOf = G => G.map((row, y) => [...row].map((c, x) => c === "X" && [[1, 0], [-1, 0], [0, 1], [0, -1]]
+  .some(([dx, dy]) => (G[y + dy]?.[x + dx] || ".") !== "X") ? "X" : ".").join(""));
+const GLYPHS_B = [
+  GLYPH_B,
+  GLYPHS[1].map((row, y) => [...row].map((c, x) => x <= 5 ? GLYPH_B[y][x] : c).join("")),   // damaged: the whole half moves
+  GLYPHS[2],
+  outlineOf(GLYPH_B),
+  GLYPHS[4].map((row, y) => y === 7 ? "..........." : row)                                  // unknown: the dot blinks
+];
+/* the little burst when you mark one as flashed */
+const BURST = [["X...X.X...X",".X..X.X..X.","..X.....X..","XX.......XX","..X.....X..",".X..X.X..X.","X...X.X...X","..........."],
+               ["...........","....X.X....","..X.....X..",".X.......X.","..X.....X..","....X.X....","...........","..........."]];
+const REDUCE_MOTION = matchMedia("(prefers-reduced-motion: reduce)");
 const TICK = ["....X", "...X.", "X.X..", ".X..."];
 function drawInvader(canvas, color, {scale = 4, alpha = 1, outline = "#fff", glyph = GLYPH, tick = false} = {}) {
   const W = GLYPH[0].length + 2, H = GLYPH.length + 2;
@@ -829,9 +876,11 @@ const hash = Object.fromEntries(location.hash.slice(1).split("&").filter(Boolean
 const lastView = store.get("view", null);
 const startCenter = hash.lat && hash.lng ? [+hash.lng, +hash.lat] : lastView ? [lastView.lng, lastView.lat] : [2.3489, 48.8538];
 const startZoom = hash.zoom ? +hash.zoom : hash.lat ? 15 : lastView ? lastView.zoom : 12.5;
+const doneLoading = () => document.documentElement.classList.remove("loading", "slow");
 const map = new maplibregl.Map({container: "map", style: STYLES[prefs.style].style, center: startCenter, zoom: startZoom,
   attributionControl: {compact: true}, maxPitch: 60});
 map.addControl(new maplibregl.NavigationControl({showZoom: false, visualizePitch: true}), "top-right");
+map.once("load", doneLoading); map.once("error", doneLoading); setTimeout(doneLoading, 20000);
 
 const EMPTY = {type: "FeatureCollection", features: []};
 let routeGeo = EMPTY, selGeo = EMPTY, areaGeo = EMPTY, focusIds = null;
@@ -854,6 +903,10 @@ function addSprites() {
     if (map.hasImage(name)) return;
     const c = drawInvader(document.createElement("canvas"), col, {alpha: f ? .38 : 1, glyph: GLYPHS[i], tick: !!f});
     map.addImage(name, c.getContext("2d").getImageData(0, 0, c.width, c.height), {pixelRatio: 2});
+    if (!f && !map.hasImage(name + "-b")) {
+      const b = drawInvader(document.createElement("canvas"), col, {glyph: GLYPHS_B[i]});
+      map.addImage(name + "-b", b.getContext("2d").getImageData(0, 0, b.width, b.height), {pixelRatio: 2});
+    }
   }));
 }
 function addLayers() {
@@ -865,6 +918,7 @@ function addLayers() {
   add("area", {type: "geojson", data: areaGeo});
   add("route", {type: "geojson", data: routeGeo});
   add("sel", {type: "geojson", data: selGeo});
+  add("open", {type: "geojson", data: openGeo()});
   if (!map.getLayer("acc-fill")) {
     map.addLayer({id: "acc-fill", type: "fill", source: "acc", paint: {"fill-color": "#007aff", "fill-opacity": .12}});
     map.addLayer({id: "acc-line", type: "line", source: "acc", paint: {"line-color": "#007aff", "line-opacity": .35, "line-width": 1}});
@@ -885,11 +939,38 @@ function addLayers() {
         "icon-size": ["interpolate", ["linear"], ["zoom"], 12, .7, 16, 1, 19, 1.35]},
       paint: {"icon-opacity": focusIds ? ["case", ["in", ["get", "id"], ["literal", focusIds]], 1, .28] : 1}});
   }
+  if (!map.getLayer("open")) map.addLayer({id: "open", type: "symbol", source: "open",
+    layout: {"icon-image": openImage(), "icon-allow-overlap": true, "icon-ignore-placement": true,
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 12, .7, 16, 1, 19, 1.35]}});
+  map.setFilter("inv", invFilter());
   resetClusters();
 }
+/* the open invader "breathes": it is drawn on its own layer, swapping poses about once a second, and left out of
+   the main layer. Only invaders still up move; flashed and destroyed ones stay still. */
+let openV = null, pose = 0;
+const breathes = v => v && v.s !== 2 && !flashed.has(v.id);
+function openGeo() {
+  return breathes(openV) ? {type: "FeatureCollection", features: [{type: "Feature", properties: {},
+    geometry: {type: "Point", coordinates: [openV.lng, openV.lat]}}]} : EMPTY;
+}
+const openImage = () => breathes(openV) ? `inv-${openV.s}-0${pose ? "-b" : ""}` : "inv-0-0";
+const invFilter = () => breathes(openV) ? ["all", ["!", ["has", "point_count"]], ["!=", ["get", "id"], openV.id]] : ["!", ["has", "point_count"]];
+function setOpenInvader(v) {
+  openV = v; pose = 0;
+  map.getSource("open")?.setData(openGeo());
+  if (map.getLayer("open")) { map.setLayoutProperty("open", "icon-image", openImage()); map.setFilter("inv", invFilter()); }
+}
+setInterval(() => {
+  if (!breathes(openV) || document.hidden || REDUCE_MOTION.matches) return;
+  pose ^= 1;
+  if (map.getLayer("open")) map.setLayoutProperty("open", "icon-image", openImage());
+  const c = $("#shIco canvas");
+  if (c && sheetFor?.id === openV.id) drawInvader(c, S_COLOR[openV.s], {scale: 5, outline: null, glyph: pose ? GLYPHS_B[openV.s] : GLYPHS[openV.s]});
+}, 1000);
 function refreshData() {
   resetClusters();
   map.getSource("inv")?.setData(buildGeoJSON());
+  setOpenInvader(openV);
 }
 /* focus mode: show every invader unclustered and fade the ones that aren't on the route */
 function setFocus(ids) {
@@ -912,12 +993,12 @@ function updateClusters() {
     const id = p.cluster_id; seen.add(id);
     if (clusterMarkers.has(id)) continue;
     const el = document.createElement("button");
-    el.className = "cl";
+    el.className = "cl pxc";
     const n = p.point_count, dead = p.dead || 0, live = n - dead, size = Math.round(28 + Math.min(26, Math.log2(n) * 4));
     const fmt = k => k >= 1000 ? (k / 1000).toFixed(1) + "k" : k;
     el.style.width = el.style.height = size + "px";
-    el.style.fontSize = (n >= 1000 ? 12 : n >= 100 ? 13 : 15) + "px";
-    el.textContent = fmt(n); if (!live) el.classList.add("mostly-gone");
+    el.style.fontSize = (n >= 1000 ? 12 : n >= 100 ? 14 : 16) + "px";
+    el.innerHTML = `<b class="pxc">${fmt(n)}</b>`; if (!live) el.classList.add("mostly-gone");
     el.setAttribute("aria-label", `${live} invaders still up${dead ? ` and ${dead} destroyed` : ""} here, zoom in`);
     el.addEventListener("click", async ev => {
       ev.stopPropagation();
@@ -1016,6 +1097,7 @@ function openSheet(type, html, extra = {}) {
   const prev = sheetFor;
   if (!extra.areas) setAreaGeo(EMPTY);
   sheetFor = {type, ...extra};
+  if (type !== "inv" && openV) setOpenInvader(null);
   if (prev?.type === "route" && type !== "route" && !nav) clearRouteDisplay();
   const sameRoute = prev?.type === "route" && type === "route" && sheet.classList.contains("open");
   const keepScroll = sameRoute ? sheet.scrollTop : 0;
@@ -1030,6 +1112,7 @@ function closeSheet() {
   setAreaGeo(EMPTY);
   sheet.style.transform = "";
   sheet.classList.remove("open"); sheetFor = null;
+  if (openV) setOpenInvader(null);
   if (prev?.type === "route" && !nav) clearRouteDisplay();
 }
 /* drag the sheet down (by its bar, or anywhere once it's scrolled to the top) to close it.
@@ -1092,9 +1175,9 @@ function openInvader(v, fly = true) {
       <button class="sh-close" aria-label="Close">✕</button>
     </div>
     <div class="facts">
-      <span class="chip"><i style="background:${S_COLOR[v.s]}"></i>${esc(cap(v.detail))}</span>
-      ${v.pts != null ? `<span class="chip">${v.pts} pts</span>` : ""}
-      ${isF ? `<span class="chip pinkchip">Flashed</span>` : ""}
+      <span class="chip pxc"><i style="background:${S_COLOR[v.s]}"></i>${esc(cap(v.detail))}</span>
+      ${v.pts != null ? `<span class="chip pxc">${v.pts} pts</span>` : ""}
+      ${isF ? `<span class="chip pinkchip pxc">Flashed</span>` : ""}
     </div>
     ${v.hint ? `<p class="hint">${esc(v.hint)}</p>` : ""}
     <div class="actions">
@@ -1106,10 +1189,21 @@ function openInvader(v, fly = true) {
       <button class="act" id="copyBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy location</button>
     </div>`, {id: v.id});
   $("#shIco").appendChild(spriteCanvas(v, 5));
+  setOpenInvader(v);
   $("#flashBtn").onclick = () => {
-    setFlashed(v.id, !flashed.has(v.id));
-    toast(flashed.has(v.id) ? `${v.id} flashed 👾` : `${v.id} unmarked`);
-    openInvader(v, false);
+    const on = !flashed.has(v.id);
+    const done = () => {
+      setFlashed(v.id, on);
+      toast(on ? `${v.id} flashed 👾` : `${v.id} unmarked`);
+      if (sheetFor?.id === v.id) openInvader(v, false);
+    };
+    const c = $("#shIco canvas");
+    if (!on || !c || REDUCE_MOTION.matches) return done();
+    /* a quick two-frame pixel burst, then the faded sprite with its tick */
+    $("#flashBtn").disabled = true;
+    drawInvader(c, S_COLOR[v.s], {scale: 5, outline: null, glyph: BURST[0]});
+    setTimeout(() => drawInvader(c, S_COLOR[v.s], {scale: 5, outline: null, glyph: BURST[1]}), 80);
+    setTimeout(done, 160);
   };
   $("#copyBtn").onclick = async () => {
     toast(await copyText(`${v.lat.toFixed(6)}, ${v.lng.toFixed(6)}`) ? `Copied ${v.id}’s location` : "Couldn’t copy. Try again.");
@@ -1269,7 +1363,7 @@ function openNearby() {
   openSheet("near", head("Nearby invaders", "Closest mosaics you haven’t flashed yet.") + `
     <ul class="near">${list.map(({v, d}) => `
       <li><button data-id="${esc(v.id)}">
-        <svg class="arrow" viewBox="0 0 24 24" style="transform:rotate(${(bearing(loc.me, v) - h).toFixed(0)}deg)"><path fill="currentColor" d="M12 3l6 17-6-4-6 4z"/></svg>
+        <svg class="arrow" viewBox="0 0 24 24" style="transform:rotate(${Math.round((bearing(loc.me, v) - h) / 22.5) * 22.5}deg)"><path fill="currentColor" d="M12 3l6 17-6-4-6 4z"/></svg>
         <span class="t"><b class="px">${esc(v.id)}</b><br><small style="color:var(--ink-2)">${esc(v.city)}${v.pts != null ? ` · ${v.pts} pts` : ""}</small></span>
         <span class="d">${fmtDist(d)}</span></button></li>`).join("")}</ul>`);
   sheet.querySelectorAll(".near button").forEach(b => b.onclick = () => openInvader(BY_ID.get(b.dataset.id)));
@@ -2092,12 +2186,12 @@ function drawStopMarkers() {
   if (!current) return;
   const done = nav ? nav.done : new Set();
   if (current.start && current.start.label !== "You") {
-    const el = Object.assign(document.createElement("div"), {className: "stopm start", textContent: "▶"});
+    const el = Object.assign(document.createElement("div"), {className: "stopm start pxc", innerHTML: `<b class="pxc">▶</b>`});
     stopMarkers.push(new maplibregl.Marker({element: el}).setLngLat([current.start.lng, current.start.lat]).addTo(map));
   }
   current.stops.forEach((id, i) => {
     const v = BY_ID.get(id);
-    const el = Object.assign(document.createElement("div"), {className: "stopm" + (done.has(id) ? " done" : ""), textContent: i + 1});
+    const el = Object.assign(document.createElement("div"), {className: "stopm pxc" + (done.has(id) ? " done" : ""), innerHTML: `<b class="pxc">${i + 1}</b>`});
     stopMarkers.push(new maplibregl.Marker({element: el, offset: [15, -15]}).setLngLat([v.lng, v.lat]).addTo(map));
   });
 }

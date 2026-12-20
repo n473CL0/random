@@ -4,6 +4,12 @@ Invader Radar is a companion to the Flash Invaders app, a treasure map. People o
 to Flash Invaders to flash it. Scoring, sound and celebration all happen there. So this plan doesn't make the app a game.
 It borrows a few details from the 1978 arcade original, so the map *feels* like it belongs to the same world.
 
+## Status
+
+Built in version 2.10.7: changes 1, 2, 4, 5, 6, 7 and 8. Change 3 (pixel block progress bar) was left out.
+On the map there is no selection ring: the open invader is shown only by its breathing. The pink ring used when picking
+invaders for your own route is unchanged.
+
 ## The test for every change
 
 - **Glanceable first.** Each change has to keep the map, the sheet and the buttons at least as quick to read and use as today.
