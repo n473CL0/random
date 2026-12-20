@@ -344,26 +344,24 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 
 .skip{font-size:15px;font-weight:600;color:var(--ink-2);padding:10px 4px;min-height:44px}
 .modal-ico svg{width:30px;height:30px}
-.intro-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}
-.intro-head .modal-ico{flex:none}
-#modal .intro-head h3{margin:0 0 2px}
-#modal .intro-head p{margin:0;font-size:15px}
-.intro-tip{color:var(--ink) !important}
-.intro-note{margin:0 0 16px}
-.linkbtn{display:inline-block;margin-left:2px;font:600 14px var(--ui);color:var(--pink-text);padding:4px 0;text-decoration:underline;text-underline-offset:3px}
-.intro-actions{display:flex;flex-direction:column;gap:8px;position:sticky;bottom:-20px;margin:0 -22px -20px;padding:4px 22px 12px;background:var(--bg-scroll)}
+.intro-top{display:flex;align-items:center;justify-content:space-between;margin:-10px 0 10px}
+.dots{display:flex;gap:6px}
+.dots i{width:7px;height:7px;border-radius:4px;background:var(--fill-2);transition:width .2s}
+.dots i.on{background:var(--pink);width:20px}
+@media (prefers-reduced-motion:reduce){.dots i{transition:none}}
+.intro-body{margin-bottom:18px}
+#modal .intro-body p{color:var(--ink);font-size:16px;margin:0}
+.intro-actions{display:flex;flex-direction:column;gap:8px}
 .intro-actions .btn{flex:none;width:100%}
 /* short screens (landscape phones): buttons side by side so it all fits */
 @media (max-height:560px) and (min-width:560px){
   .intro-actions{flex-direction:row;flex-wrap:wrap}
   .intro-actions .btn{flex:1;width:auto;font-size:14px;padding:0 12px;white-space:nowrap}
-  .intro-actions .skip{flex-basis:100%}
 }
-@media (max-width:360px){.intro-head .modal-ico{width:48px;height:48px;border-radius:14px}#modal .intro-head h3{font-size:21px}}
 #modal p.intro-fine{font-size:14px;margin:0 0 16px}
 .inl{display:inline-flex;vertical-align:-4px;width:22px;height:22px;color:var(--pink-text)}
 .inl svg{width:22px;height:22px}
-.ilegend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 10px}
+.ilegend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 14px}
 .ilegend .ilg{display:flex;align-items:center;gap:8px;font-size:15px}
 .ilegend canvas{width:30px;height:22px;image-rendering:pixelated}
 #modal ol.guide li{font-size:16px;align-items:center;padding:10px 0}
@@ -2778,6 +2776,8 @@ const ICO = {
   share: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>`,
   more: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`,
   add: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>`,
+  arrow: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5 3.8 10.6c-.6.3-.5 1.2.1 1.3l7.1 1.3 1.3 7.1c.1.7 1 .8 1.3.1L20.5 3.5Z"/></svg>`,
+  import: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>`,
   safari: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z" fill="currentColor"/></svg>`,
 };
 const modal = $("#modal");
@@ -2792,34 +2792,51 @@ function openModal(html, onClose) {
 const closeModal = () => modal.classList.remove("open");
 const bigIcon = (svgOrCanvas, bg = "#333333", color = "#ff44e9") => `<div class="modal-ico" style="background:${bg};color:${color}">${svgOrCanvas || ""}</div>`;
 
-/* First run: one card. Only what people can't work out by poking around —
-   the map key, getting their location, bringing progress over, and (Safari on
-   iPhone) installing before they mark anything, since the Home Screen app keeps
-   its own list. */
+/* First run: three short panels, one idea each — what the map shows, getting
+   your location, then bringing progress over. In Safari on iPhone the last one
+   is about the Home Screen instead: that copy keeps its own list, so it should
+   come first, and the Home Screen app shows this intro (with import) afresh. */
 function showIntro() {
   const offerInstall = IS_IOS && !STANDALONE;
+  const legend = [0, 1, 2].map(i => `<span class="ilg" data-c="${i}"></span>`).join("");
+  const pages = [
+    {icon: bigIcon(""), invader: true, title: "Invader’s mosaics, on a map",
+     body: `<div class="ilegend">${legend}</div><p>Tap one for directions, and to mark it flashed once you’ve found it.</p>`,
+     go: "Next"},
+    {icon: bigIcon(ICO.arrow), title: "See what’s near you",
+     body: `<p>Allow your location and the map follows you as you walk.</p>`,
+     go: "Turn on location", act: () => startLocation(), alt: "Not now"},
+    offerInstall
+      ? {icon: bigIcon(ICO.add), title: "Add it to your Home Screen",
+         body: `<p>Do this before you mark anything. The Home Screen app keeps its own list, separate from Safari.</p>`,
+         go: "Show me how", act: () => showInstall(), alt: "Later"}
+      : {icon: bigIcon(ICO.import), title: "Already play Flash Invaders?",
+         body: `<p>Import screenshots of your gallery and everything you’ve flashed is ticked off.</p>`,
+         go: "Import", act: () => openImport(), alt: "Start exploring"}
+  ];
+  let i = 0;
   const done = () => { store.set("introSeen", true); closeModal(); };
-  const card = openModal(`
-    <div class="intro-head">${bigIcon("")}
-      <div><h3>Invader Radar</h3><p>Invader’s street mosaics on a map, with walks to find them.</p></div></div>
-    <div class="ilegend">${[0, 1, 2].map(i => `<span class="ilg" data-c="${i}"></span>`).join("")}</div>
-    <p class="intro-tip">Tap one for a hint and directions. Found it? <b>Mark as flashed</b>.</p>
-    ${offerInstall ? `<div class="note intro-note"><b>Add it to your Home Screen before you mark anything.</b> That copy keeps its own list, separate from Safari.
-      <button class="linkbtn" id="iHow">Show me how</button></div>` : ""}
-    <div class="intro-actions">
-      <button class="btn primary" id="iLoc">Show invaders near me</button>
-      <button class="btn ghost" id="iImp">Import from Flash Invaders</button>
-      <button class="skip" id="iSkip">Just look around</button>
-    </div>`, done);
-  card.querySelector(".modal-ico").appendChild(drawInvader(document.createElement("canvas"), S_COLOR[0], {scale: 4, outline: null}));
-  card.querySelectorAll(".ilg").forEach(sp => {
-    const c = +sp.dataset.c;
-    sp.append(drawInvader(document.createElement("canvas"), S_COLOR[c], {scale: 3, outline: null, glyph: GLYPHS[c]}), ["Ready to flash", "Damaged", "Destroyed"][c]);
-  });
-  $("#iLoc").onclick = () => { done(); startLocation(); };
-  $("#iImp").onclick = () => { done(); openImport(); };
-  $("#iSkip").onclick = done;
-  if ($("#iHow")) $("#iHow").onclick = () => { done(); showInstall(); };
+  const render = () => {
+    const pg = pages[i], last = i === pages.length - 1;
+    const card = openModal(`
+      <div class="intro-top"><span class="dots" aria-label="Step ${i + 1} of ${pages.length}">${pages.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</span>
+        <button class="skip" id="iSkip">Skip</button></div>
+      ${pg.icon}<h3>${pg.title}</h3><div class="intro-body">${pg.body}</div>
+      <div class="intro-actions">
+        <button class="btn primary" id="iGo">${pg.go}</button>
+        ${pg.alt ? `<button class="btn ghost" id="iAlt">${pg.alt}</button>` : ""}
+      </div>`, done);
+    if (pg.invader) card.querySelector(".modal-ico").appendChild(drawInvader(document.createElement("canvas"), S_COLOR[0], {scale: 4, outline: null}));
+    card.querySelectorAll(".ilg").forEach(sp => {
+      const c = +sp.dataset.c;
+      sp.append(drawInvader(document.createElement("canvas"), S_COLOR[c], {scale: 3, outline: null, glyph: GLYPHS[c]}), ["Ready to flash", "Damaged", "Destroyed"][c]);
+    });
+    const next = () => { if (last) done(); else { i++; render(); } };
+    $("#iSkip").onclick = done;
+    $("#iGo").onclick = () => { if (last) done(); pg.act?.(); if (!last) next(); };
+    if ($("#iAlt")) $("#iAlt").onclick = next;
+  };
+  render();
 }
 
 function showInstall() {
