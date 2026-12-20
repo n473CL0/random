@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Invaders">
+<meta name="apple-mobile-web-app-title" content="Radar">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#262626" media="(prefers-color-scheme: dark)">
@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <script>
 /* The version number lets the app notice when the website has been updated. Bump it with every change. */
-window.APP_VERSION = "2.10.7";
+window.APP_VERSION = "2.10.8";
 /* iPhone screen corner radius (points), by screen size, so panels in the corners can follow the curve */
 (function () {
   if (!/iPhone/.test(navigator.userAgent)) return;
@@ -38,6 +38,9 @@ window.APP_VERSION = "2.10.7";
   /* the document is a status bar taller than what iOS thinks the window is, so keep it from scrolling */
   addEventListener("scroll", function () { if (root.classList.contains("short") && (scrollX || scrollY)) scrollTo(0, 0); }, {passive: true});
   fit(); addEventListener("resize", fit); addEventListener("DOMContentLoaded", fit);
+  addEventListener("pageshow", fit); document.addEventListener("visibilitychange", fit);
+  /* on a cold start iOS can settle the safe areas a moment after launch without a resize event */
+  [50, 200, 500, 1000, 2000, 4000].forEach(function (t) { setTimeout(fit, t); });
 })();
 /* Home Screen app on iOS 26+: WebKit can report the page one status bar shorter than the screen
    (WebKit bug 313800), leaving an empty strip at the bottom. CSS viewport units are short too, so
@@ -57,6 +60,10 @@ window.APP_VERSION = "2.10.7";
   }
   fit(); addEventListener("resize", fit); addEventListener("orientationchange", function () { setTimeout(fit, 300); });
   addEventListener("pageshow", fit); document.addEventListener("visibilitychange", fit);
+  /* on a cold start iOS can report the short height only after launch, without a resize event: until the
+     app was sent to the background and back, the strip at the bottom stayed. Check again as it settles. */
+  [50, 200, 500, 1000, 2000, 4000].forEach(function (t) { setTimeout(fit, t); });
+  addEventListener("load", fit);
 })();
 window.showFatal = function (title, detail) {
   var box = document.getElementById("fatal");
