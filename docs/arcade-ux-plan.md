@@ -6,7 +6,7 @@ It borrows a few details from the 1978 arcade original, so the map *feels* like 
 
 ## Status
 
-Built in version 2.10.7: changes 1, 2, 4, 5, 6, 7 and 8. Change 3 (pixel block progress bar) was left out.
+Built in version 2.10.7: changes 1, 2, 4, 5, 6, 7 and 8. Change 3 (pixel block progress bar) was left out, and map groups stay as circles with their usual numbers.
 On the map there is no selection ring: the open invader is shown only by its breathing. The pink ring used when picking
 invaders for your own route is unchanged.
 

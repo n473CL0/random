@@ -332,9 +332,8 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 .chips button.old{background:var(--fill-2)}
 
 /* ---------- map markers: a group is a circle with how many invaders are in it ---------- */
-.cl{display:block;padding:2px;font-family:var(--pixel);font-weight:400;font-variant-numeric:tabular-nums;
-  color:var(--pink);background:var(--ring);filter:drop-shadow(0 3px 5px rgba(0,0,0,.28));cursor:pointer;line-height:1;transition:transform .15s}
-.cl > b{display:grid;place-items:center;width:100%;height:100%;background:var(--charcoal);font-weight:400;--s:2px}
+.cl{display:grid;place-items:center;border-radius:50%;padding:0;font-family:var(--ui);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;
+  color:var(--pink);background:var(--charcoal);box-shadow:0 0 0 2px var(--ring),0 3px 10px rgba(0,0,0,.28);cursor:pointer;line-height:1;transition:transform .15s}
 .cl:hover{transform:scale(1.08)}
 .cl.mostly-gone{color:#b3b3b3}
 .stopm{width:24px;height:24px;padding:2px;background:#fff;color:#fff;font:400 10px var(--pixel);font-variant-numeric:tabular-nums;
@@ -993,12 +992,12 @@ function updateClusters() {
     const id = p.cluster_id; seen.add(id);
     if (clusterMarkers.has(id)) continue;
     const el = document.createElement("button");
-    el.className = "cl pxc";
+    el.className = "cl";
     const n = p.point_count, dead = p.dead || 0, live = n - dead, size = Math.round(28 + Math.min(26, Math.log2(n) * 4));
     const fmt = k => k >= 1000 ? (k / 1000).toFixed(1) + "k" : k;
     el.style.width = el.style.height = size + "px";
-    el.style.fontSize = (n >= 1000 ? 12 : n >= 100 ? 14 : 16) + "px";
-    el.innerHTML = `<b class="pxc">${fmt(n)}</b>`; if (!live) el.classList.add("mostly-gone");
+    el.style.fontSize = (n >= 1000 ? 12 : n >= 100 ? 13 : 15) + "px";
+    el.textContent = fmt(n); if (!live) el.classList.add("mostly-gone");
     el.setAttribute("aria-label", `${live} invaders still up${dead ? ` and ${dead} destroyed` : ""} here, zoom in`);
     el.addEventListener("click", async ev => {
       ev.stopPropagation();
