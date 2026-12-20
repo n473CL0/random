@@ -1,6 +1,6 @@
 {
   "name": "Invader Radar",
-  "short_name": "Invaders",
+  "short_name": "Radar",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
