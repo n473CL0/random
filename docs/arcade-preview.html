@@ -48,6 +48,12 @@ section.card{background:var(--bg);border:1px solid var(--line);border-radius:20p
 .side{border-radius:14px;background:var(--canvas);padding:32px 14px 14px;position:relative}
 .side .tag{position:absolute;top:10px;right:12px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
 .side.new .tag{color:var(--pink-text)}
+.why{margin:-8px 0 14px;font-size:14px;color:var(--ink)}
+.why b{color:var(--pink-text)}
+.rule{display:flex;gap:14px;align-items:center;margin:0 0 18px;padding:12px 16px;border-radius:14px;background:var(--bg);border:1px solid var(--line);font-size:14px}
+.rule .eg{display:flex;gap:8px;align-items:center;flex:none}
+.rule .sq{width:26px;height:26px;background:var(--charcoal)}
+.rule .rd{width:26px;height:26px;border-radius:50%;background:var(--fill-2)}
 .replay{margin-top:12px;height:34px;padding:0 14px;border-radius:999px;background:var(--fill-2);font-size:13px;font-weight:600}
 
 /* ---------- reused app pieces ---------- */
@@ -82,8 +88,7 @@ section.card{background:var(--bg);border:1px solid var(--line);border-radius:20p
 .map::before{content:"";position:absolute;inset:0;
   background:
     linear-gradient(90deg,transparent 0 30%,var(--road) 30% 33%,transparent 33% 64%,var(--road) 64% 66%,transparent 66%),
-    linear-gradient(0deg,transparent 0 40%,var(--road) 40% 44%,transparent 44% 78%,var(--road) 78% 80%,transparent 80%),
-    radial-gradient(circle at 88% 12%,var(--water) 0 22%,transparent 22.5%);}
+    linear-gradient(0deg,transparent 0 40%,var(--road) 40% 44%,transparent 44% 78%,var(--road) 78% 80%,transparent 80%);}
 .map .mk{position:absolute;transform:translate(-50%,-50%)}
 .map canvas.mk{width:33px;height:24px;image-rendering:pixelated;cursor:pointer}
 /* now: circle badges */
@@ -134,7 +139,6 @@ section.card{background:var(--bg);border:1px solid var(--line);border-radius:20p
 .near .t b{font-family:var(--pixel);font-weight:400}
 .near .t small{display:block;color:var(--ink-2);font-size:12.5px}
 .near .d{font-size:14px;font-weight:600;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
-.new .near .d{font:400 13px var(--pixel);color:var(--ink)}
 
 /* ---------- toast ---------- */
 .stage{position:relative;height:120px;border-radius:12px;background:var(--map);overflow:hidden}
@@ -149,8 +153,8 @@ section.card{background:var(--bg);border:1px solid var(--line);border-radius:20p
 .spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--fill-2);border-top-color:var(--ink-2);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .walker{position:absolute;top:50%;left:18px;width:22px;height:16px;margin-top:-8px;image-rendering:pixelated;animation:walk 3.2s steps(16) infinite}
-@keyframes walk{to{left:calc(100% - 40px)}}
-.dock .lbl{margin-left:34px}
+@keyframes walk{to{left:calc(100% - 190px)}}
+.dock .lbl{margin-left:auto}
 
 /* ---------- search ---------- */
 .search{height:58px;border-radius:999px;background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 18px;color:var(--ink-2);font-size:16px;box-shadow:var(--shadow)}
@@ -160,11 +164,9 @@ section.card{background:var(--bg);border:1px solid var(--line);border-radius:20p
 
 /* ---------- typography sample ---------- */
 .nav-dist{font-size:15px;font-weight:600;color:var(--ink-2)}
-.new .nav-dist{font:400 14px var(--pixel)}
 .row{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
 .row b{flex:1;font-weight:600}
 .row .n{font-size:13px;color:var(--ink-2)}
-.new .row .n{font:400 12px var(--pixel)}
 
 footer{color:var(--ink-2);font-size:13px;text-align:center;margin-top:24px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
@@ -181,10 +183,13 @@ footer{color:var(--ink-2);font-size:13px;text-align:center;margin-top:24px}
       <button data-t="light" aria-pressed="true">Light</button><button data-t="dark" aria-pressed="false">Dark</button>
     </div>
   </header>
+  <div class="rule"><span class="eg"><span class="sq pxc"></span><span class="rd"></span></span>
+    <span><b>One rule:</b> pixel shapes mean <b>an invader or your progress</b>. Rounded shapes are <b>controls</b> (buttons, filters, search), and they stay as they are.</span></div>
 
   <section class="card">
     <h2><span>01</span>Sprite that gently breathes</h2>
-    <p>The invader you’ve opened swaps between two poses about once a second. Everything else on the map stays still.</p>
+    <p>The invader you’ve opened swaps between two poses about once a second. Nothing else on the map moves.</p>
+    <p class="why">Means: <b>this is the one you’re looking at</b>. Flashed and destroyed invaders never move.</p>
     <div class="cmp">
       <div class="side old"><span class="tag">Now</span>
         <div class="sheet"><div class="sh-head"><canvas data-sprite="still"></canvas><div><h3>PA_1342</h3><p>Paris · 11e</p></div></div></div>
@@ -196,23 +201,23 @@ footer{color:var(--ink-2);font-size:13px;text-align:center;margin-top:24px}
   </section>
 
   <section class="card">
-    <h2><span>02</span>Pixel corners on small things</h2>
-    <p>Map groups, the selected ring, stop markers and chips get a sprite-like stepped corner. Tap a sprite on either map to select it.</p>
+    <h2><span>02</span>Pixel corners on invader things</h2>
+    <p>Map groups, route stops and the selected ring get a one-pixel stepped corner. Tap a sprite on either map to select it.</p>
+    <p class="why">Means: <b>square = invaders</b>, so a group of invaders no longer looks like a button.</p>
     <div class="cmp">
       <div class="side old"><span class="tag">Now</span>
         <div class="map" id="mapOld"></div>
-        <div class="ptrow"><span class="on">All</span><span>10 pts</span><span>20 pts</span><span>30 pts</span><span>50 pts</span></div>
       </div>
       <div class="side new"><span class="tag">Proposed</span>
         <div class="map" id="mapNew"></div>
-        <div class="ptrow"><span class="on pxc">All</span><span class="pxc">10 pts</span><span class="pxc">20 pts</span><span class="pxc">30 pts</span><span class="pxc">50 pts</span></div>
       </div>
     </div>
   </section>
 
   <section class="card">
     <h2><span>03</span>Progress in pixel blocks</h2>
-    <p>The bar becomes a row of blocks that fills in a few quick steps when the sheet opens.</p>
+    <p>The bar becomes a row of blocks that fills in a few quick steps when the sheet opens. The count uses the pixel font.</p>
+    <p class="why">Means: <b>your progress</b>, in the same pixels as the invaders you’ve collected.</p>
     <div class="cmp">
       <div class="side old"><span class="tag">Now</span>
         <div class="progress"><div class="big">1,284 <small>flashed</small></div><div class="bar"><i id="barOld"></i></div></div>
@@ -227,6 +232,7 @@ footer{color:var(--ink-2);font-size:13px;text-align:center;margin-top:24px}
   <section class="card">
     <h2><span>04</span>A small pop on “Mark as flashed”</h2>
     <p>A two-frame pixel burst on the sprite (about 160 ms), then the faded sprite with its tick. Tap the buttons.</p>
+    <p class="why">Means: <b>done, it’s on your list</b>. Unmarking switches back quietly.</p>
     <div class="cmp">
       <div class="side old"><span class="tag">Now</span>
         <div class="sheet"><div class="sh-head"><canvas id="popOld"></canvas><div><h3>LDN_087</h3><p>London · Shoreditch</p></div></div>
@@ -242,13 +248,20 @@ footer{color:var(--ink-2);font-size:13px;text-align:center;margin-top:24px}
   </section>
 
   <section class="card">
-    <h2><span>05 + 06</span>Snapped movement and pixel numbers</h2>
-    <p>The Nearby arrows snap to 16 directions instead of chasing every compass wobble, and distances use the pixel font. Here the compass is jittering, as it does in your hand.</p>
+    <h2><span>05</span>Steadier Nearby arrows</h2>
+    <p>The arrows snap to 16 directions instead of chasing every compass wobble. Here the compass jitters, as it does in your hand.</p>
+    <p class="why">Means: <b>go this way</b>, readable at a glance while you walk.</p>
     <div class="cmp">
       <div class="side old"><span class="tag">Now</span><ul class="near" id="nearOld"></ul></div>
       <div class="side new"><span class="tag">Proposed</span><ul class="near" id="nearNew"></ul></div>
     </div>
-    <div class="cmp" style="margin-top:12px">
+  </section>
+
+  <section class="card">
+    <h2><span>06</span>Crisper toast</h2>
+    <p>The message drops in with three quick steps instead of a slide.</p>
+    <p class="why">Means: <b>something just happened</b>. It’s the same message, it just arrives with a snap.</p>
+    <div class="cmp">
       <div class="side old"><span class="tag">Now</span>
         <div class="stage"><div class="toast" id="tOld">PA_1342 flashed 👾</div></div>
       </div>
@@ -257,30 +270,22 @@ footer{color:var(--ink-2);font-size:13px;text-align:center;margin-top:24px}
       </div>
     </div>
     <button class="replay" id="rpToast">Show toast</button>
-    <div class="cmp" style="margin-top:12px">
-      <div class="side old"><span class="tag">Now</span>
-        <div class="row"><b>Paris</b><span class="n">1,512</span></div><div class="row"><b>London</b><span class="n">158</span></div>
-        <div class="row"><b>Next: PA_1342</b><span class="nav-dist">240 m · 3 min</span></div>
-      </div>
-      <div class="side new"><span class="tag">Proposed</span>
-        <div class="row"><b>Paris</b><span class="n">1,512</span></div><div class="row"><b>London</b><span class="n">158</span></div>
-        <div class="row"><b>Next: PA_1342</b><span class="nav-dist">240 m · 3 min</span></div>
-      </div>
-    </div>
   </section>
 
   <section class="card">
     <h2><span>07</span>Loading invader (only if loading is slow)</h2>
-    <p>If the invader list takes over a second, one sprite steps across the dock instead of a spinner.</p>
+    <p>If the invader list takes over a second, one sprite steps across the dock instead of a spinner. Fast loads show nothing.</p>
+    <p class="why">Means: <b>invaders on their way</b>.</p>
     <div class="cmp">
       <div class="side old"><span class="tag">Now</span><div class="dock"><span class="spin"></span>Loading invaders…</div></div>
-      <div class="side new"><span class="tag">Proposed</span><div class="dock"><canvas class="walker" data-sprite="walk"></canvas><span class="lbl" style="visibility:hidden">.</span></div></div>
+      <div class="side new"><span class="tag">Proposed</span><div class="dock"><canvas class="walker" data-sprite="walk"></canvas><span class="lbl">Loading invaders…</span></div></div>
     </div>
   </section>
 
   <section class="card">
     <h2><span>08</span>Blinking cursor in the empty search bar</h2>
     <p>Like the arcade’s text prompt. It goes away as soon as you type.</p>
+    <p class="why">Means: <b>type here</b>. The bar itself stays rounded: it’s a control.</p>
     <div class="cmp">
       <div class="side old"><span class="tag">Now</span><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search invaders or cities</div></div>
       <div class="side new"><span class="tag">Proposed</span><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span><span class="cur"></span>Search invaders or cities</span></div></div>
@@ -343,19 +348,19 @@ setInterval(() => { if (reduce) return;
 }, 200);
 
 /* 02 maps */
-const PTS = [{x: 18, y: 26, s: 0}, {x: 48, y: 62, s: 1}, {x: 74, y: 30, s: 0}, {x: 36, y: 86, s: 3}, {x: 58, y: 18, s: 2}];
+const PTS = [{x: 18, y: 26, s: 0}, {x: 48, y: 64, s: 1}, {x: 76, y: 26, s: 0}, {x: 60, y: 86, s: 2}];
 let mapNewSel = null;
 function buildMap(el, isNew) {
   el.innerHTML = "";
   const add = h => { el.insertAdjacentHTML("beforeend", h); return el.lastElementChild; };
   /* groups */
-  [[84, 72, 128, 42, false], [12, 66, 37, 32, false], [90, 88, 9, 26, true]].forEach(([x, y, n, sz, gone]) => {
+  [[82, 70, 128, 42, false], [14, 72, 37, 32, false]].forEach(([x, y, n, sz, gone]) => {
     add(isNew
-      ? `<div class="mk clp pxc2 ${gone ? "gone" : ""}" style="left:${x}%;top:${y}%;width:${sz + 4}px;height:${sz + 4}px;--fs:${sz > 36 ? 15 : 13}px"><b class="pxc2">${n}</b></div>`
+      ? `<div class="mk clp pxc ${gone ? "gone" : ""}" style="left:${x}%;top:${y}%;width:${sz + 4}px;height:${sz + 4}px;--fs:${sz > 36 ? 15 : 13}px"><b class="pxc">${n}</b></div>`
       : `<div class="mk cl ${gone ? "gone" : ""}" style="left:${x}%;top:${y}%;width:${sz}px;height:${sz}px;font-size:${sz > 36 ? 15 : 13}px">${n}</div>`);
   });
   /* stop markers */
-  [[26, 46, "1", true], [40, 40, "2"], [54, 44, "3"]].forEach(([x, y, n, st]) => add(isNew
+  [[30, 46, "1", true], [44, 40, "2"]].forEach(([x, y, n, st]) => add(isNew
     ? `<div class="mk stopp pxc ${st ? "start" : ""}" style="left:${x}%;top:${y}%"><b class="pxc">${n}</b></div>`
     : `<div class="mk stopm ${st ? "start" : ""}" style="left:${x}%;top:${y}%">${n}</div>`));
   /* sprites */
@@ -430,9 +435,11 @@ setInterval(() => {
   arrows("nearNew").forEach((a, i) => a.style.transform = `rotate(${Math.round((NEAR[i].b - heading) / 22.5) * 22.5}deg)`);
 }, 180);
 
-document.getElementById("rpToast").onclick = () => {
-  ["tOld", "tNew"].forEach(id => { const t = document.getElementById(id); t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1800); });
+const showToast = () => {
+  ["tOld", "tNew"].forEach(id => { const t = document.getElementById(id); t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200); });
 };
+document.getElementById("rpToast").onclick = showToast;
+new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { setTimeout(showToast, 300); o.disconnect(); } }).observe(document.getElementById("tNew").parentNode);
 </script>
 </body>
 </html>

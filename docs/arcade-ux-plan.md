@@ -12,6 +12,15 @@ It borrows a few details from the 1978 arcade original, so the map *feels* like 
 - **Fast and calm.** Each touch is either cheap to draw or happens once, in response to a tap.
 - **Reduced motion respected.** Every animation stops under `prefers-reduced-motion`.
 
+## One rule: what the pixel style means
+
+**Pixel shapes mean an invader or your progress. Rounded shapes are controls.**
+
+- Pixel: map groups, route stops, the selected ring, the facts chips on an invader (status, points), the progress bar and count.
+- Rounded, as today: buttons, filters (the points chips in settings), the search bar, sheets, the drawer, toasts.
+
+Keeping to this rule keeps the look consistent, and stops a group of invaders on the map from looking like a button.
+
 ## What to borrow from the arcade, and what to leave
 
 | Borrow (subtly) | Leave out |
@@ -35,7 +44,8 @@ It borrows a few details from the 1978 arcade original, so the map *feels* like 
 ### 2. Pixel corners on small things
 
 - Cluster badges (`.cl`, `index.html:308`) change from circles to small squares with one pixel clipped off each corner, like a sprite's outline. The colours stay as they are.
-- Do the same for the chips (`.chip`), the points filter (`.ptchips`) and the route stop markers (`.stopm`).
+- Do the same for the route stop markers (`.stopm`), the selected ring (`sel-ring`) and the facts chips in the invader sheet (`.chip`).
+- The points filter (`.ptchips`) is a control, so it stays rounded.
 - Sheets, the drawer, buttons and the search bar keep their current rounded corners. They're the comfortable, touchable surfaces.
 
 ### 3. A pixel block progress bar
@@ -61,27 +71,23 @@ Use `steps()` timing, as the arcade's jerky motion did, but only for movements o
 
 Leave smooth easing on everything the finger drags: the sheet, the drawer, the map.
 
-### 6. Numbers in pixel type
+### 6. Numbers in pixel type, for counts only
 
-The app already uses Silkscreen for invader IDs. Extend it, with tabular figures, to:
-
-- Distances in Nearby (`.near .d`).
-- Result counts (`.row .n`).
-- The cluster badge counts.
-- The progress number.
-- The navigation distance (`.nav-dist`).
-
-Headings, buttons and body text stay in the system font.
+The app already uses Silkscreen for invader IDs. Extend it only to the map group counts and the progress number.
+Distances, times and everything else stay in the system font: Silkscreen has no lowercase, and "240 M · 3 MIN" is
+harder to read at a glance than "240 m · 3 min".
 
 ### 7. A tiny loading invader
 
-If `invaders.json` takes longer than about a second to load, show a single sprite stepping across the dock instead of a spinner. Don't show anything for fast loads.
+If `invaders.json` takes longer than about a second to load, show a single sprite stepping across the dock instead of a spinner, keeping the "Loading invaders…" text. Don't show anything for fast loads.
 
 ### 8. A blinking cursor in the empty search bar
 
 The search placeholder gets a blinking block cursor, like the arcade's text prompt. It disappears as soon as you type.
 
 ## Order
+
+A side-by-side preview of every change is in `docs/arcade-preview.html`.
 
 Changes 1 to 3 give the strongest feel for the least risk. Then 6, 4 and 5. Changes 7 and 8 are optional.
 Bump `APP_VERSION` with the release, and add one line to "What's new" ("A few pixel touches").
