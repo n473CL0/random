@@ -342,44 +342,29 @@ input[type=range]{width:100%;accent-color:var(--pink);margin:4px 0 16px}
 .modal-ico{width:60px;height:60px;border-radius:18px;background:var(--charcoal);color:var(--pink);display:grid;place-items:center}
 .modal-ico canvas{width:40px;height:29px;image-rendering:pixelated}
 
-.intro-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.skip{font-size:15px;font-weight:600;color:var(--ink-2);padding:10px 4px;min-height:44px}
+.modal-ico svg{width:30px;height:30px}
+.intro-top{display:flex;align-items:center;justify-content:space-between;margin:-10px 0 10px}
 .dots{display:flex;gap:6px}
 .dots i{width:7px;height:7px;border-radius:4px;background:var(--fill-2);transition:width .2s}
 .dots i.on{background:var(--pink);width:20px}
-.skip{font-size:15px;font-weight:600;color:var(--ink-2);padding:6px 4px}
-.modal-ico svg{width:30px;height:30px}
-.intro-body p,.intro-lead{font-size:16px !important;line-height:1.5 !important;color:var(--ink) !important;margin:0 0 12px !important}
-.intro-body{margin-bottom:14px}
+@media (prefers-reduced-motion:reduce){.dots i{transition:none}}
+.intro-body{margin-bottom:18px}
+#modal .intro-body p{color:var(--ink);font-size:16px;margin:0}
+.intro-actions{display:flex;flex-direction:column;gap:8px}
+.intro-actions .btn{flex:none;width:100%}
+/* short screens (landscape phones): buttons side by side so it all fits */
+@media (max-height:560px) and (min-width:560px){
+  .intro-actions{flex-direction:row;flex-wrap:wrap}
+  .intro-actions .btn{flex:1;width:auto;font-size:14px;padding:0 12px;white-space:nowrap}
+}
+#modal p.intro-fine{font-size:14px;margin:0 0 16px}
 .inl{display:inline-flex;vertical-align:-4px;width:22px;height:22px;color:var(--pink-text)}
 .inl svg{width:22px;height:22px}
-.ilegend{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
-.ilegend .ilg{display:flex;align-items:center;gap:10px;font-size:16px}
+.ilegend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 14px}
+.ilegend .ilg{display:flex;align-items:center;gap:8px;font-size:15px}
 .ilegend canvas{width:30px;height:22px;image-rendering:pixelated}
-#modal ol.guide li{font-size:16px}
-#modal ol.guide li > div > b:first-child{display:block;font-size:17px;margin-bottom:4px}
-#modal ol.guide li p{margin:0 0 8px;color:var(--ink);font-size:16px;line-height:1.5}
-/* intro spotlight */
-#tour{position:fixed;inset:0;z-index:39;pointer-events:none;display:none}
-#tour.on{display:block}
-#tour svg{position:absolute;inset:0}
-#modal.tour{background:transparent;align-items:flex-start;padding-top:calc(var(--sat) + 68px)}
-#modal.tour .card{max-height:calc(100vh - var(--sat) - var(--sab) - 200px)}
-.tring{position:absolute;border:3px solid var(--pink);border-radius:var(--pill);box-shadow:0 0 0 4px rgba(255,68,233,.25);animation:tpulse 1.6s ease-in-out infinite}
-@keyframes tpulse{50%{box-shadow:0 0 0 10px rgba(255,68,233,0)}}
-.tlabel{position:absolute;background:var(--charcoal);color:#fff;font-size:14px;font-weight:600;line-height:1.25;padding:8px 12px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:58vw}
-.tlabel.left{transform:translateY(-50%)}
-.tlabel.left::after{content:"";position:absolute;right:-6px;top:50%;margin-top:-6px;border:6px solid transparent;border-right:0;border-left-color:var(--charcoal)}
-.tlabel.below::after{content:"";position:absolute;left:22px;top:-6px;border:6px solid transparent;border-top:0;border-bottom-color:var(--charcoal)}
-.tlabel.above::after{content:"";position:absolute;left:22px;bottom:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--charcoal)}
-.tnum{position:absolute;width:26px;height:26px;border-radius:50%;background:var(--pink);color:var(--on-pink);display:grid;place-items:center;font:700 13px var(--ui);box-shadow:0 0 0 2px #fff,0 3px 8px rgba(0,0,0,.3)}
-.tnum.inline{position:static;flex:none;box-shadow:none}
-.btnlist{list-style:none;margin:0 0 12px;padding:0}
-.btnlist li{display:flex !important;align-items:center;gap:12px;padding:8px 0 !important;border-top:1px solid var(--line);font-size:16px !important}
-.btnlist li::before{display:none !important}
-.btnlist .bi{width:38px;height:38px;border-radius:12px;background:var(--fill-2);display:grid;place-items:center;flex:none;color:var(--ink)}
-.btnlist .bi svg{width:20px;height:20px}
-.btnlist .bi.blue{color:var(--pink-text)}
-@media (prefers-reduced-motion:reduce){.tring{animation:none}}
+#modal ol.guide li{font-size:16px;align-items:center;padding:10px 0}
 /* solid strip behind the status bar, so the map doesn't fade under it.
    The installed app has white status-bar text, so there the strip is charcoal. */
 #sbar{position:fixed;z-index:20;top:0;left:0;right:0;height:var(--sat);background:var(--bg);pointer-events:none}
@@ -484,15 +469,15 @@ html.rnd #sheet.open{transform:none}
 html.rnd #sheet.peek{max-height:calc(var(--sab) + 244px)}
 html.rnd #selbar,html.rnd #nav{left:calc(var(--sal) + var(--gap));right:calc(var(--sar) + var(--gap));bottom:var(--gap);border-radius:var(--cr);padding-bottom:calc(var(--sab) - 2px)}
 html.rnd #modal{padding:16px var(--gap) var(--gap)}
-html.rnd #modal:not(.tour) .card{border-radius:var(--cr);padding-bottom:calc(var(--sab) + 4px)}
+html.rnd #modal .card{border-radius:var(--cr);padding-bottom:calc(var(--sab) + 4px)}
 html.rnd #drawer{top:var(--gap);bottom:var(--gap);left:calc(var(--sal) + var(--gap));border-radius:var(--cr);border:0;
   padding:calc(var(--sat) + 6px) 12px calc(var(--sab) + 6px) 12px;box-shadow:var(--shadow);transform:translateX(calc(-100% - 20px))}
 html.rnd body.drawer-open #drawer{transform:none}
 @supports (corner-shape:squircle){
-  html.rnd #sheet,html.rnd #selbar,html.rnd #nav,html.rnd #modal:not(.tour) .card,html.rnd #drawer{border-radius:var(--sq);corner-shape:squircle}
+  html.rnd #sheet,html.rnd #selbar,html.rnd #nav,html.rnd #modal .card,html.rnd #drawer{border-radius:var(--sq);corner-shape:squircle}
 }
 @supports (not (corner-shape:squircle)) and (-webkit-mask-box-image:none){
-  html.rnd #sheet,html.rnd #selbar,html.rnd #nav,html.rnd #modal:not(.tour) .card,html.rnd #drawer{border-radius:0;border-color:transparent;outline:0;
+  html.rnd #sheet,html.rnd #selbar,html.rnd #nav,html.rnd #modal .card,html.rnd #drawer{border-radius:0;border-color:transparent;outline:0;
     -webkit-mask-box-image-source:var(--sq-img);-webkit-mask-box-image-slice:48 fill;-webkit-mask-box-image-width:var(--sq);-webkit-mask-box-image-outset:0;-webkit-mask-box-image-repeat:stretch}
 }
 </style>
@@ -535,7 +520,7 @@ html.rnd body.drawer-open #drawer{transform:none}
   <div class="dr-sect">Help</div>
   <button class="dr-item" data-go="install" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Add to Home Screen</button>
   <button class="dr-item" data-go="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>What’s new</button>
-  <button class="dr-item" data-go="intro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>Show the intro again</button>
+  <button class="dr-item" data-go="intro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>Getting started</button>
   <div class="dr-foot" id="drFoot"></div>
 </nav>
 
@@ -545,7 +530,6 @@ html.rnd body.drawer-open #drawer{transform:none}
 <div id="sbar" aria-hidden="true"></div>
 <section id="selbar" class="glass"></section>
 <section id="nav" class="glass" aria-live="polite"></section>
-<div id="tour" aria-hidden="true"></div>
 <div id="modal" role="dialog" aria-modal="true"><div class="card"></div></div>
 
 <script>
@@ -2759,139 +2743,81 @@ const ICO = {
   share: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>`,
   more: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`,
   add: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>`,
-  safari: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z" fill="currentColor"/></svg>`,
   arrow: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5 3.8 10.6c-.6.3-.5 1.2.1 1.3l7.1 1.3 1.3 7.1c.1.7 1 .8 1.3.1L20.5 3.5Z"/></svg>`,
-  route: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.8"/></svg>`,
-  menu: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>`,
-  layers: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/></svg>`,
-  speaker: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="m17 9 5 6M22 9l-5 6"/></svg>`
+  import: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>`,
+  safari: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z" fill="currentColor"/></svg>`,
 };
 const modal = $("#modal");
 function openModal(html, onClose) {
   const card = modal.querySelector(".card");
   card.innerHTML = html; card.scrollTop = 0;
   modal.classList.add("open");
+  requestAnimationFrame(() => card.scrollTop = 0);
   modal.onclick = e => { if (e.target === modal) { modal.classList.remove("open"); onClose?.(); } };
   return card;
 }
 const closeModal = () => modal.classList.remove("open");
 const bigIcon = (svgOrCanvas, bg = "#333333", color = "#ff44e9") => `<div class="modal-ico" style="background:${bg};color:${color}">${svgOrCanvas || ""}</div>`;
 
-/* dim the screen and ring the buttons a page of the intro talks about */
-let tourTargets = null;
-function spotlight(targets) {
-  tourTargets = targets && targets.length ? targets : null;
-  const tour = $("#tour");
-  modal.classList.toggle("tour", !!tourTargets);
-  tour.classList.toggle("on", !!tourTargets);
-  if (!tourTargets) { tour.innerHTML = ""; return; }
-  const W = innerWidth, H = innerHeight;
-  let holes = "", marks = "";
-  for (const tg of tourTargets) {
-    const el = $(tg.sel); if (!el) continue;
-    const r = el.getBoundingClientRect(), pad = tg.num ? 2 : 5;
-    const x = r.left - pad, y = r.top - pad, w = r.width + pad * 2, h = r.height + pad * 2;
-    holes += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(h / 2, 30)}" fill="black"/>`;
-    marks += `<div class="tring" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></div>`;
-    if (tg.num) marks += `<div class="tnum" style="left:${tg.dx != null ? x + w + tg.dx : tg.side === "below" || tg.side === "above" ? x + w - 20 : x - 32}px;top:${tg.side === "below" ? y + h - 6 : tg.side === "above" ? y - 20 : y + h / 2 - 13}px">${tg.num}</div>`;
-    else if (tg.label) marks += tg.side === "above"
-      ? `<div class="tlabel above" style="left:${r.left}px;bottom:${H - r.top + 14}px">${tg.label}</div>`
-      : tg.side === "below"
-      ? `<div class="tlabel below" style="left:${r.left}px;top:${r.bottom + 14}px">${tg.label}</div>`
-      : `<div class="tlabel left" style="right:${W - r.left + 16}px;top:${r.top + r.height / 2}px">${tg.label}</div>`;
-  }
-  tour.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><mask id="tourMask"><rect width="${W}" height="${H}" fill="white"/>${holes}</mask></defs>
-    <rect width="${W}" height="${H}" fill="rgba(10,8,20,.55)" mask="url(#tourMask)"/></svg>${marks}`;
-}
-addEventListener("resize", () => { if (tourTargets) spotlight(tourTargets); });
-
+/* First run: three short panels, one idea each — what the map shows, getting
+   your location, then bringing progress over. In Safari on iPhone the last one
+   is about the Home Screen instead: that copy keeps its own list, so it should
+   come first, and the Home Screen app shows this intro (with import) afresh. */
 function showIntro() {
   const offerInstall = IS_IOS && !STANDALONE;
   const legend = [0, 1, 2].map(i => `<span class="ilg" data-c="${i}"></span>`).join("");
   const pages = [
-    {icon: bigIcon(""), invader: true, title: "Welcome to Invader Radar",
-     body: `<p>A map of the little space-invader mosaics that the street artist Invader has stuck on walls in cities all over the world, with walking routes to help you find as many as possible.</p>`},
-    {icon: "", title: "Your buttons",
-     targets: [{sel: "#searchbar", num: 1, side: "above", dx: -90}, {sel: "#settingsBtn", num: 2, side: "below"}, {sel: "#routesBtn", num: 3, side: "above"},
-       {sel: "#nearBtn", num: 4, side: "above"}, {sel: "#locate", num: 5, side: "above"}],
-     body: `<p>Search and the main buttons sit at the bottom, in reach of your thumb. The numbers match the lit-up buttons.</p>
-       <ul class="btnlist">
-         <li><span class="tnum inline">1</span><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span><b>Search bar</b>: type an ID like PA_1234 or a city name</span></li>
-         <li><span class="tnum inline">2</span><span class="bi">${ICO.menu}</span><span><b>Menu</b>: your progress, saved routes, settings and importing</span></li>
-         <li><span class="tnum inline">3</span><span class="bi">${ICO.route}</span><span><b>Routes</b>: ready-made walks or make your own</span></li>
-         <li><span class="tnum inline">4</span><span class="bi" id="iNearIco"></span><span><b>Nearby</b>: the closest invaders you haven’t flashed</span></li>
-         <li><span class="tnum inline">5</span><span class="bi blue">${ICO.arrow}</span><span><b>Location</b>: show the blue dot and follow you (turns pink while following)</span></li>
-       </ul>`},
-    {icon: bigIcon(""), invader: true, title: "Tap an invader",
-     body: `<p>Every invader on the map is a real mosaic.</p><div class="ilegend">${legend}</div>
-       <p>Tap one to see its points, a hint about where it is and directions. When you’ve found it, tap <b>Mark as flashed</b> and it fades out.</p>`},
-    {icon: bigIcon(ICO.arrow), title: "See where you are", targets: [{sel: "#locate", label: "Tap here"}],
-     body: `<p>Tap the arrow at the end of the search bar (lit up) and allow location. A blue dot shows where you are, just like in Apple Maps.</p><p>Tap the arrow again and the map turns with you as you face different directions.</p>`},
-    {icon: bigIcon(ICO.route), title: "Plan a walk", targets: [{sel: "#routesBtn", label: "Routes are in here", side: "above"}],
-     body: `<p>Tap <b>Routes</b> (lit up), just above the search bar, to pick a ready-made walk, or make one that fits the time you have. You can start near you or somewhere new, tick buses, trains and more to get between invaders, and loop back to where you began.</p>
-       <p>While you walk, the app tells you where to turn. Tap the speaker ${`<span class="inl">${ICO.speaker}</span>`} to mute it.</p>`},
-    {icon: bigIcon(ICO.menu), title: "Already playing Flash Invaders?", targets: [{sel: "#settingsBtn", label: "Import is in here", side: "below"}],
-     body: `<p>Take screenshots of your gallery in the Flash Invaders app, then tap the menu button in the top-left corner (lit up) → <b>Import from Flash Invaders</b>. Everything you’ve already flashed gets marked for you.</p>`}
+    {icon: bigIcon(""), invader: true, title: "Invader’s mosaics, on a map",
+     body: `<div class="ilegend">${legend}</div><p>Tap one for directions, and to mark it flashed once you’ve found it.</p>`,
+     go: "Next"},
+    {icon: bigIcon(ICO.arrow), title: "See what’s near you",
+     body: `<p>Allow your location and the map follows you as you walk.</p>`,
+     go: "Turn on location", act: () => startLocation(), alt: "Not now"},
+    offerInstall
+      ? {icon: bigIcon(ICO.add), title: "Add it to your Home Screen",
+         body: `<p>Do this before you mark anything. The Home Screen app keeps its own list, separate from Safari.</p>`,
+         go: "Show me how", act: () => showInstall(), alt: "Later"}
+      : {icon: bigIcon(ICO.import), title: "Already play Flash Invaders?",
+         body: `<p>Import screenshots of your gallery and everything you’ve flashed is ticked off.</p>`,
+         go: "Import", act: () => openImport(), alt: "Start exploring"}
   ];
-  if (offerInstall) pages.push({icon: bigIcon(ICO.add), title: "Add it to your Home Screen",
-    body: `<p>Put Invader Radar on your Home Screen so it opens like a normal app, full screen, and always has the newest version.</p><p>It takes about a minute and we’ll show you each step.</p>`,
-    last: "Show me how"});
   let i = 0;
-  const done = () => { store.set("introSeen", true); store.set("installSeen", true); spotlight(null); closeModal(); };
+  const done = () => { store.set("introSeen", true); closeModal(); };
   const render = () => {
-    const pg = pages[i], final = i === pages.length - 1;
+    const pg = pages[i], last = i === pages.length - 1;
     const card = openModal(`
-      <div class="intro-top"><span class="dots">${pages.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</span>
+      <div class="intro-top"><span class="dots" aria-label="Step ${i + 1} of ${pages.length}">${pages.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</span>
         <button class="skip" id="iSkip">Skip</button></div>
       ${pg.icon}<h3>${pg.title}</h3><div class="intro-body">${pg.body}</div>
-      <div class="actions">
-        ${i > 0 ? `<button class="btn ghost" id="iBack">Back</button>` : ""}
-        <button class="btn primary" id="iNext">${final ? (pg.last || "Start exploring") : "Next"}</button>
-      </div>
-      ${final && pg.last ? `<div class="actions" style="margin-top:10px"><button class="btn ghost" id="iLater">Maybe later</button></div>` : ""}`, done);
-    spotlight(pg.targets);
-    const nIco = card.querySelector("#iNearIco"); if (nIco) nIco.innerHTML = $("#nearBtn svg").outerHTML;
-    if (pg.invader) card.querySelector(".modal-ico").appendChild(drawInvader(document.createElement("canvas"), pg.invader === true ? S_COLOR[0] : pg.invader, {scale: 4, outline: null}));
+      <div class="intro-actions">
+        <button class="btn primary" id="iGo">${pg.go}</button>
+        ${pg.alt ? `<button class="btn ghost" id="iAlt">${pg.alt}</button>` : ""}
+      </div>`, done);
+    if (pg.invader) card.querySelector(".modal-ico").appendChild(drawInvader(document.createElement("canvas"), S_COLOR[0], {scale: 4, outline: null}));
     card.querySelectorAll(".ilg").forEach(sp => {
       const c = +sp.dataset.c;
       sp.append(drawInvader(document.createElement("canvas"), S_COLOR[c], {scale: 3, outline: null, glyph: GLYPHS[c]}), ["Ready to flash", "Damaged", "Destroyed"][c]);
     });
+    const next = () => { if (last) done(); else { i++; render(); } };
     $("#iSkip").onclick = done;
-    if ($("#iBack")) $("#iBack").onclick = () => { i--; render(); };
-    $("#iNext").onclick = () => {
-      if (!final) { i++; render(); return; }
-      done();
-      if (pg.last) showInstall();
-    };
-    if ($("#iLater")) $("#iLater").onclick = done;
+    $("#iGo").onclick = () => { if (last) done(); pg.act?.(); if (!last) next(); };
+    if ($("#iAlt")) $("#iAlt").onclick = next;
   };
   render();
 }
 
 function showInstall() {
-  const card = openModal(`
+  openModal(`
     ${bigIcon(ICO.add)}
-    <h3>Add Invader Radar to your Home Screen</h3>
-    <p class="intro-lead">Follow these steps on this iPhone. Take your time: you can scroll down to read them all first.</p>
+    <h3>Add to Home Screen</h3>
     <ol class="guide">
-      <li><div><b>Make sure you’re in Safari</b>
-        <p>Safari is the app with the blue compass ${`<span class="inl">${ICO.safari}</span>`}. If you opened this link from another app, such as Messages, WhatsApp or Gmail, look for <b>Open in Safari</b> (sometimes under ${`<span class="inl">${ICO.more}</span>`} or the compass icon) and tap it first.</p></div></li>
-      <li><div><b>Find the Share button</b>
-        <p>It looks like a square with an arrow pointing up ${`<span class="inl">${ICO.share}</span>`}. It’s usually in the bar at the <b>bottom</b> of the screen (at the top on an iPad).</p>
-        <p>Can’t see it? On newer iPhones, tap the three dots ${`<span class="inl">${ICO.more}</span>`} in the bottom corner first, then tap <b>Share</b>.</p>
-        <p>If the bottom bar has disappeared, scroll up a little or tap the very bottom of the screen and it will come back.</p></div></li>
-      <li><div><b>Open the full list of options</b>
-        <p>A panel slides up from the bottom. If you see a button called <b>View More</b> or <b>Show More</b>, tap it so you can see every option.</p></div></li>
-      <li><div><b>Scroll down to “Add to Home Screen”</b>
-        <p>Put your finger on the list and slide it upwards to scroll down. Keep going until you see <b>Add to Home Screen</b> with this icon ${`<span class="inl">${ICO.add}</span>`}, then tap it.</p>
-        <p>Still can’t find it? Scroll to the very bottom, tap <b>Edit Actions…</b>, then tap the green <b>+</b> next to Add to Home Screen and tap <b>Done</b>.</p></div></li>
-      <li><div><b>Tap “Add”</b>
-        <p>You’ll see the name <b>Invaders</b> and a small pink invader icon. If there’s a switch called <b>Open as Web App</b>, leave it on (green). Then tap <b>Add</b> in the top-right corner.</p></div></li>
-      <li><div><b>Open it from your Home Screen</b>
-        <p>Go back to your Home Screen (swipe up from the bottom edge, or press the Home button). The new <b>Invaders</b> icon is usually on your last page of apps. From now on, open Invader Radar by tapping that icon.</p></div></li>
+      <li><div>Open this page in <b>Safari</b> ${`<span class="inl">${ICO.safari}</span>`}, not inside another app.</div></li>
+      <li><div>Tap <b>Share</b> ${`<span class="inl">${ICO.share}</span>`}. On newer iPhones it’s under ${`<span class="inl">${ICO.more}</span>`} first.</div></li>
+      <li><div>Scroll down, tap <b>Add to Home Screen</b> ${`<span class="inl">${ICO.add}</span>`}, then <b>Add</b>.</div></li>
+      <li><div>Open Invader Radar from the new icon from now on.</div></li>
     </ol>
-    <div class="note">Do this before you mark invaders as flashed. The Home Screen app keeps its own copy of your saved invaders, separate from Safari. Already marked some? Use <b>Back up</b> here and <b>Restore</b> in the new app (both are in the menu → <b>Map, filters &amp; settings</b>).</div>
-    <div class="actions"><button class="btn primary" id="mOk">Got it</button></div>`, () => store.set("installSeen", true));
+    <p class="intro-fine">Not in the list? Tap <b>Edit Actions…</b> at the bottom and add it. Already flashed some here? Menu → <b>Map, filters &amp; settings</b> → <b>Back up</b>, then <b>Restore</b> in the new app.</p>
+    <div class="actions"><button class="btn primary" id="mOk">Done</button></div>`, () => store.set("installSeen", true));
   $("#mOk").onclick = () => { store.set("installSeen", true); closeModal(); };
 }
 /* "What's new" — shown once to people who used the app before this update.
