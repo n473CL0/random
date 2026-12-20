@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invader Radar: pixel touches preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* the app's own tokens (index.html) */
+:root{
+  --pixel:"Silkscreen",ui-monospace,"SF Mono",Menlo,monospace;
+  --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;
+  --pink:#ff44e9; --on-pink:#1c1c1c; --pink-text:#c2109e; --pink-soft:rgba(255,68,233,.14);
+  --charcoal:#333333; --canvas:#ececec; --bg:#ffffff;
+  --ink:#262626; --ink-2:#6b6b6b; --line:rgba(0,0,0,.09);
+  --fill:rgba(0,0,0,.045); --fill-2:rgba(0,0,0,.075);
+  --ink-btn:#262626; --on-ink-btn:#ffffff; --slate:#8b8a97; --ring:rgba(255,255,255,.9);
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.08);
+  --map:#e8e6e1; --road:#ffffff; --block:#f3f1ec; --water:#b9d3e8;
+  color-scheme:light;
+}
+:root[data-theme=dark]{
+  --canvas:#1c1c1c; --bg:#262626; --ink:#f2f2f2; --ink-2:#a6a6a6; --line:rgba(255,255,255,.09);
+  --fill:rgba(255,255,255,.06); --fill-2:rgba(255,255,255,.1); --pink-text:#ff6aee; --pink-soft:rgba(255,68,233,.16);
+  --ink-btn:#f2f2f2; --on-ink-btn:#1c1c1c; --ring:rgba(255,255,255,.35);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  --map:#2b2b2b; --road:#3a3a3a; --block:#323232; --water:#1d2a36; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.45 var(--ui);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:28px 16px 60px}
+header.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+h1{margin:0;font-size:24px;letter-spacing:-.01em}
+.lede{margin:4px 0 0;color:var(--ink-2);max-width:560px}
+.seg{display:inline-flex;gap:3px;padding:3px;border-radius:999px;background:var(--fill-2)}
+.seg button{height:32px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+
+section.card{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:18px 18px 20px;margin:0 0 16px;box-shadow:var(--shadow)}
+.card h2{margin:0;font-size:17px}
+.card h2 span{font-family:var(--pixel);font-weight:400;color:var(--pink-text);margin-right:8px;font-size:14px}
+.card > p{margin:4px 0 14px;color:var(--ink-2);font-size:14px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:620px){.cmp{grid-template-columns:1fr}}
+.side{border-radius:14px;background:var(--canvas);padding:32px 14px 14px;position:relative}
+.side .tag{position:absolute;top:10px;right:12px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.side.new .tag{color:var(--pink-text)}
+.why{margin:-8px 0 14px;font-size:14px;color:var(--ink)}
+.why b{color:var(--pink-text)}
+.rule{display:flex;gap:14px;align-items:center;margin:0 0 18px;padding:12px 16px;border-radius:14px;background:var(--bg);border:1px solid var(--line);font-size:14px}
+.rule .eg{display:flex;gap:8px;align-items:center;flex:none}
+.rule .sq{width:26px;height:26px;background:var(--charcoal)}
+.rule .rd{width:26px;height:26px;border-radius:50%;background:var(--fill-2)}
+.replay{margin-top:12px;height:34px;padding:0 14px;border-radius:999px;background:var(--fill-2);font-size:13px;font-weight:600}
+
+/* ---------- reused app pieces ---------- */
+.sheet{background:var(--bg);border-radius:16px;padding:14px;border:1px solid var(--line)}
+.sh-head{display:flex;align-items:center;gap:14px}
+.sh-head canvas{width:55px;height:40px;image-rendering:pixelated;flex:none}
+.sh-head h3{margin:0;font-family:var(--pixel);font-weight:700;font-size:22px;letter-spacing:.5px;line-height:1.15}
+.sh-head p{margin:2px 0 0;color:var(--ink-2);font-size:13px}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:var(--fill-2);font-size:13px;font-weight:600}
+.chip i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.btn{width:100%;height:46px;border-radius:999px;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center}
+.btn.primary{background:var(--pink);color:var(--on-pink)}
+.btn.primary.done{background:var(--fill-2);color:var(--ink)}
+.old .btn{transition:transform .1s}
+.old .btn:active{transform:scale(.98)}
+
+/* pixel corner: one step clipped off each corner, like a sprite's outline */
+.pxc{--s:3px;clip-path:polygon(0 var(--s),var(--s) var(--s),var(--s) 0,calc(100% - var(--s)) 0,calc(100% - var(--s)) var(--s),100% var(--s),
+  100% calc(100% - var(--s)),calc(100% - var(--s)) calc(100% - var(--s)),calc(100% - var(--s)) 100%,var(--s) 100%,var(--s) calc(100% - var(--s)),0 calc(100% - var(--s)))}
+/* two steps for bigger things */
+.pxc2{--s:3px;clip-path:polygon(0 calc(var(--s)*2),var(--s) calc(var(--s)*2),var(--s) var(--s),calc(var(--s)*2) var(--s),calc(var(--s)*2) 0,
+  calc(100% - var(--s)*2) 0,calc(100% - var(--s)*2) var(--s),calc(100% - var(--s)) var(--s),calc(100% - var(--s)) calc(var(--s)*2),100% calc(var(--s)*2),
+  100% calc(100% - var(--s)*2),calc(100% - var(--s)) calc(100% - var(--s)*2),calc(100% - var(--s)) calc(100% - var(--s)),calc(100% - var(--s)*2) calc(100% - var(--s)),calc(100% - var(--s)*2) 100%,
+  calc(var(--s)*2) 100%,calc(var(--s)*2) calc(100% - var(--s)),var(--s) calc(100% - var(--s)),var(--s) calc(100% - var(--s)*2),0 calc(100% - var(--s)*2))}
+
+/* new: the press is a 1px nudge, no easing */
+.new .btn:active{transform:translateY(1px)}
+
+/* ---------- a little map ---------- */
+.map{position:relative;height:200px;border-radius:12px;overflow:hidden;background:var(--map)}
+.map::before{content:"";position:absolute;inset:0;
+  background:
+    linear-gradient(90deg,transparent 0 30%,var(--road) 30% 33%,transparent 33% 64%,var(--road) 64% 66%,transparent 66%),
+    linear-gradient(0deg,transparent 0 40%,var(--road) 40% 44%,transparent 44% 78%,var(--road) 78% 80%,transparent 80%);}
+.map .mk{position:absolute;transform:translate(-50%,-50%)}
+.map canvas.mk{width:33px;height:24px;image-rendering:pixelated;cursor:pointer}
+/* now: circle badges */
+.cl{display:grid;place-items:center;border-radius:50%;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;
+  color:var(--pink);background:var(--charcoal);box-shadow:0 0 0 2px var(--ring),0 3px 10px rgba(0,0,0,.28);line-height:1}
+.cl.gone{color:#b3b3b3}
+/* new: pixel-cornered square badges (outer = ring, inner = tile) */
+.clp{--s:3px;padding:2px;background:#fff;filter:drop-shadow(0 3px 6px rgba(0,0,0,.28))}
+:root[data-theme=dark] .clp{background:#8a8a8a}
+.clp > b{display:grid;place-items:center;width:100%;height:100%;background:var(--charcoal);color:var(--pink);font:400 var(--fs,13px) var(--pixel);--s:2px}
+.clp.gone > b{color:#b3b3b3}
+.stopm{width:22px;height:22px;border-radius:7px;background:var(--charcoal);color:#fff;font:700 11px var(--ui);display:grid;place-items:center;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.35)}
+.stopm.start{background:var(--pink);color:var(--on-pink)}
+.stopp{--s:2px;padding:2px;background:#fff;width:24px;height:24px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+.stopp > b{display:grid;place-items:center;width:100%;height:100%;background:var(--charcoal);color:#fff;font:400 10px var(--pixel)}
+.stopp.start > b{background:var(--pink);color:var(--on-pink)}
+/* the selected ring */
+.ring{position:absolute;width:38px;height:38px;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%;
+  background:rgba(255,68,233,.18);box-shadow:inset 0 0 0 3px #ff44e9}
+.ringp{position:absolute;width:40px;height:40px;transform:translate(-50%,-50%);pointer-events:none;--s:4px;
+  background:var(--ink);padding:3px}
+.ringp > i{display:block;width:100%;height:100%;background:var(--map);--s:3px}
+.ringp.in{animation:ringIn .15s steps(3) both}
+@keyframes ringIn{from{transform:translate(-50%,-50%) scale(1.5);opacity:0}}
+.ptrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.ptrow span{height:32px;padding:0 13px;display:inline-flex;align-items:center;border-radius:999px;background:var(--fill-2);font-weight:600;font-size:13px}
+.ptrow span.on{background:var(--pink);color:var(--on-pink)}
+.new .ptrow span{border-radius:0}
+.new .chip{border-radius:0}
+
+/* ---------- progress ---------- */
+.progress .big{font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.progress .big small{font-size:15px;color:var(--ink-2);font-weight:500;letter-spacing:0}
+.bar{height:6px;border-radius:3px;background:var(--fill-2);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--pink);border-radius:3px;width:0;transition:width .6s ease}
+.new .progress .big{font:700 26px var(--pixel);letter-spacing:0}
+.blocks{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;margin-top:10px}
+.blocks i{height:8px;background:var(--fill-2)}
+.blocks i.on{background:var(--pink)}
+
+/* ---------- nearby list ---------- */
+.near{list-style:none;margin:0;padding:0}
+.near li{display:flex;align-items:center;gap:12px;padding:9px 2px;border-top:1px solid var(--line)}
+.near li:first-child{border-top:0}
+.near .arrow{width:24px;height:24px;color:var(--pink-text);flex:none}
+.old .near .arrow{transition:transform .2s ease-out}
+.near .t{flex:1;min-width:0}
+.near .t b{font-family:var(--pixel);font-weight:400}
+.near .t small{display:block;color:var(--ink-2);font-size:12.5px}
+.near .d{font-size:14px;font-weight:600;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ---------- toast ---------- */
+.stage{position:relative;height:120px;border-radius:12px;background:var(--map);overflow:hidden}
+.toast{position:absolute;left:50%;top:16px;transform:translate(-50%,-10px);opacity:0;padding:9px 16px;border-radius:999px;
+  font-size:14px;font-weight:500;background:var(--ink-btn);color:var(--on-ink-btn);white-space:nowrap}
+.old .toast{transition:.25s}
+.new .toast{transition:transform .15s steps(3),opacity .15s steps(3)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- loading ---------- */
+.dock{height:58px;border-radius:999px;background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;padding:0 18px;gap:10px;color:var(--ink-2);font-size:14px;position:relative;overflow:hidden}
+.spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--fill-2);border-top-color:var(--ink-2);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.walker{position:absolute;top:50%;left:18px;width:22px;height:16px;margin-top:-8px;image-rendering:pixelated;animation:walk 3.2s steps(16) infinite}
+@keyframes walk{to{left:calc(100% - 40px)}}
+
+/* ---------- search ---------- */
+.search{height:58px;border-radius:999px;background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 18px;color:var(--ink-2);font-size:16px;box-shadow:var(--shadow)}
+.search svg{width:20px;height:20px;flex:none}
+.search{cursor:text}
+.fld{position:relative;flex:1;min-width:0}
+.fld input{width:100%;height:44px;border:0;padding:0;background:none;font:inherit;font-size:16px;color:var(--ink);outline:none}
+.fld input::placeholder{color:var(--ink-2)}
+.cur{position:absolute;left:0;top:50%;width:9px;height:18px;margin-top:-9px;background:var(--pink);display:none;animation:blink 1.06s steps(1) infinite;pointer-events:none}
+.new .fld input{caret-color:var(--pink)}
+.new .fld input:focus::placeholder{color:transparent}
+.new .fld input:focus:placeholder-shown{caret-color:transparent}
+.new .fld input:focus:placeholder-shown + .cur{display:block}
+@keyframes blink{50%{opacity:0}}
+
+/* ---------- typography sample ---------- */
+.nav-dist{font-size:15px;font-weight:600;color:var(--ink-2)}
+.row{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.row b{flex:1;font-weight:600}
+.row .n{font-size:13px;color:var(--ink-2)}
+
+footer{color:var(--ink-2);font-size:13px;text-align:center;margin-top:24px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <h1>Pixel touches: what they’d look like</h1>
+      <p class="lede">Each change shown <b>now</b> (today’s app) next to <b>proposed</b>. Same colours, same layout. Tap things to try them.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Appearance">
+      <button data-t="light" aria-pressed="true">Light</button><button data-t="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+  <div class="rule"><span class="eg"><span class="sq pxc"></span><span class="rd"></span></span>
+    <span><b>One rule:</b> pixel shapes mean <b>an invader or your progress</b>. Rounded shapes are <b>controls</b> (buttons, filters, search), and they stay as they are.</span></div>
+
+  <section class="card">
+    <h2><span>01</span>Sprite that gently breathes</h2>
+    <p>The invader you’ve opened swaps between two poses about once a second. Nothing else on the map moves.</p>
+    <p class="why">Means: <b>this is the one you’re looking at</b>. Flashed and destroyed invaders never move.</p>
+    <div class="cmp">
+      <div class="side old"><span class="tag">Now</span>
+        <div class="sheet"><div class="sh-head"><canvas data-sprite="still"></canvas><div><h3>PA_1342</h3><p>Paris · 11e</p></div></div></div>
+      </div>
+      <div class="side new"><span class="tag">Proposed</span>
+        <div class="sheet"><div class="sh-head"><canvas data-sprite="breathe"></canvas><div><h3>PA_1342</h3><p>Paris · 11e</p></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span>02</span>Pixel corners on invader things</h2>
+    <p>Map groups, route stops and the selected ring get a one-pixel stepped corner. Tap a sprite on either map to select it.</p>
+    <p class="why">Means: <b>square = invaders</b>, so a group of invaders no longer looks like a button.</p>
+    <div class="cmp">
+      <div class="side old"><span class="tag">Now</span>
+        <div class="map" id="mapOld"></div>
+      </div>
+      <div class="side new"><span class="tag">Proposed</span>
+        <div class="map" id="mapNew"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span>03</span>Progress in pixel blocks</h2>
+    <p>The bar becomes a row of blocks that fills in a few quick steps when the sheet opens. The count uses the pixel font.</p>
+    <p class="why">Means: <b>your progress</b>, in the same pixels as the invaders you’ve collected.</p>
+    <div class="cmp">
+      <div class="side old"><span class="tag">Now</span>
+        <div class="progress"><div class="big">1,284 <small>flashed</small></div><div class="bar"><i id="barOld"></i></div></div>
+      </div>
+      <div class="side new"><span class="tag">Proposed</span>
+        <div class="progress"><div class="big">1,284 <small style="font-family:var(--ui)">flashed</small></div><div class="blocks" id="blocks"></div></div>
+      </div>
+    </div>
+    <button class="replay" id="rpProg">Replay</button>
+  </section>
+
+  <section class="card">
+    <h2><span>04</span>A small pop on “Mark as flashed”</h2>
+    <p>A two-frame pixel burst on the sprite (about 160 ms), then the faded sprite with its tick. Tap the buttons.</p>
+    <p class="why">Means: <b>done, it’s on your list</b>. Unmarking switches back quietly.</p>
+    <div class="cmp">
+      <div class="side old"><span class="tag">Now</span>
+        <div class="sheet"><div class="sh-head"><canvas id="popOld"></canvas><div><h3>LDN_087</h3><p>London · Shoreditch</p></div></div>
+          <div class="facts"><span class="chip"><i style="background:#ff44e9"></i>OK</span><span class="chip">40 pts</span></div>
+          <button class="btn primary" id="btnOld">Mark as flashed</button></div>
+      </div>
+      <div class="side new"><span class="tag">Proposed</span>
+        <div class="sheet"><div class="sh-head"><canvas id="popNew"></canvas><div><h3>LDN_087</h3><p>London · Shoreditch</p></div></div>
+          <div class="facts"><span class="chip pxc"><i style="background:#ff44e9"></i>OK</span><span class="chip pxc">40 pts</span></div>
+          <button class="btn primary" id="btnNew">Mark as flashed</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span>05</span>Steadier Nearby arrows</h2>
+    <p>The arrows snap to 16 directions instead of chasing every compass wobble. Here the compass jitters, as it does in your hand.</p>
+    <p class="why">Means: <b>go this way</b>, readable at a glance while you walk.</p>
+    <div class="cmp">
+      <div class="side old"><span class="tag">Now</span><ul class="near" id="nearOld"></ul></div>
+      <div class="side new"><span class="tag">Proposed</span><ul class="near" id="nearNew"></ul></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span>06</span>Crisper toast</h2>
+    <p>The message drops in with three quick steps instead of a slide.</p>
+    <p class="why">Means: <b>something just happened</b>. It’s the same message, it just arrives with a snap.</p>
+    <div class="cmp">
+      <div class="side old"><span class="tag">Now</span>
+        <div class="stage"><div class="toast" id="tOld">PA_1342 flashed 👾</div></div>
+      </div>
+      <div class="side new"><span class="tag">Proposed</span>
+        <div class="stage"><div class="toast" id="tNew">PA_1342 flashed 👾</div></div>
+      </div>
+    </div>
+    <button class="replay" id="rpToast">Show toast</button>
+  </section>
+
+  <section class="card">
+    <h2><span>07</span>Loading invader (only if loading is slow)</h2>
+    <p>If the invader list takes over a second, one sprite steps across the dock in place of the spinner and text. Fast loads show nothing.</p>
+    <p class="why">Means: <b>invaders on their way</b>.</p>
+    <div class="cmp">
+      <div class="side old"><span class="tag">Now</span><div class="dock"><span class="spin"></span>Loading invaders…</div></div>
+      <div class="side new"><span class="tag">Proposed</span><div class="dock" role="status" aria-label="Loading invaders"><canvas class="walker" data-sprite="walk"></canvas></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span>08</span>Blinking cursor when you tap search</h2>
+    <p>When you tap the search bar, the placeholder text clears and a blinking block waits for you, like the arcade’s text prompt. As soon as you type, it becomes the normal cursor. Tap each bar to try it.</p>
+    <p class="why">Means: <b>type here</b>. The bar itself stays rounded: it’s a control.</p>
+    <div class="cmp">
+      <div class="side old"><span class="tag">Now</span><label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="fld"><input type="search" placeholder="Search invaders or cities" aria-label="Search (now)"></span></label></div>
+      <div class="side new"><span class="tag">Proposed</span><label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="fld"><input type="search" placeholder="Search invaders or cities" aria-label="Search (proposed)"><span class="cur"></span></span></label></div>
+    </div>
+  </section>
+
+  <footer>A preview only: nothing in the app has changed yet. Animations stop if your device is set to reduce motion.</footer>
+</main>
+
+<script>
+/* the app's sprite (index.html) plus a second pose and a burst, drawn for this preview */
+const GLYPH = ["..X.....X..","...X...X...","..XXXXXXX..",".XX.XXX.XX.","XXXXXXXXXXX","X.XXXXXXX.X","X.X.....X.X","...XX.XX..."];
+const GLYPH_B = ["..X.....X..","X..X...X..X","X.XXXXXXX.X","XXX.XXX.XXX","XXXXXXXXXXX",".XXXXXXXXX.","..X.....X..",".X.......X."];
+const BURST = ["X...X.X...X",".X..X.X..X.","..X.....X..","XX.......XX","..X.....X..",".X..X.X..X.","X...X.X...X","..........."];
+const BURST2 = ["...........","....X.X....","..X.....X..",".X.......X.","..X.....X..","....X.X....","...........","..........."];
+const TICK = ["....X", "...X.", "X.X..", ".X..."];
+const S_COLOR = ["#ff44e9","#f0a202","#8b8a97","#7a5af5","#b5b3c2"];
+function drawInvader(canvas, color, {scale = 4, alpha = 1, outline = "#fff", glyph = GLYPH, tick = false} = {}) {
+  const W = GLYPH[0].length + 2, H = GLYPH.length + 2;
+  canvas.width = W * scale; canvas.height = H * scale;
+  const g = canvas.getContext("2d");
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  g.globalAlpha = alpha;
+  if (outline) { g.fillStyle = outline;
+    glyph.forEach((row, y) => [...row].forEach((c, x) => { if (c === "X") g.fillRect(x * scale, y * scale, 3 * scale, 3 * scale); })); }
+  g.fillStyle = color;
+  glyph.forEach((row, y) => [...row].forEach((c, x) => { if (c === "X") g.fillRect((x + 1) * scale, (y + 1) * scale, scale, scale); }));
+  if (tick) { g.globalAlpha = 1; const ox = W - 6, oy = H - 5;
+    g.fillStyle = "#fff"; g.fillRect((ox - .5) * scale, (oy - .5) * scale, 6 * scale, 5 * scale);
+    g.fillStyle = "#1f9d4c";
+    TICK.forEach((row, y) => [...row].forEach((c, x) => { if (c === "X") g.fillRect((ox + x) * scale, (oy + y) * scale, scale, scale); })); }
+  return canvas;
+}
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* theme */
+document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
+  document.documentElement.dataset.theme = b.dataset.t;
+  document.querySelectorAll("[data-t]").forEach(x => x.setAttribute("aria-pressed", x === b));
+});
+
+/* 01 breathing (and the walker), on one shared tick */
+let pose = 0;
+const breathers = [];
+document.querySelectorAll("canvas[data-sprite]").forEach(c => {
+  const k = c.dataset.sprite;
+  drawInvader(c, S_COLOR[0], {outline: k === "walk" ? null : "#fff", scale: k === "walk" ? 2 : 4});
+  if (k !== "still") breathers.push(c);
+});
+setInterval(() => {
+  if (reduce) return;
+  pose ^= 1;
+  breathers.forEach(c => drawInvader(c, S_COLOR[0], {glyph: pose ? GLYPH_B : GLYPH,
+    outline: c.dataset.sprite === "walk" ? null : "#fff", scale: c.dataset.sprite === "walk" ? 2 : 4}));
+  mapNewSel && drawInvader(mapNewSel, S_COLOR[mapNewSel._s], {scale: 3, glyph: pose ? GLYPH_B : GLYPH});
+}, 1000);
+/* the walker steps faster than the breathing: a separate tick */
+setInterval(() => { if (reduce) return;
+  document.querySelectorAll('canvas[data-sprite=walk]').forEach(c => drawInvader(c, S_COLOR[0], {outline: null, scale: 2, glyph: (Date.now() / 200 | 0) % 2 ? GLYPH_B : GLYPH}));
+}, 200);
+
+/* 02 maps */
+const PTS = [{x: 18, y: 26, s: 0}, {x: 48, y: 64, s: 1}, {x: 76, y: 26, s: 0}, {x: 60, y: 86, s: 2}];
+let mapNewSel = null;
+function buildMap(el, isNew) {
+  el.innerHTML = "";
+  const add = h => { el.insertAdjacentHTML("beforeend", h); return el.lastElementChild; };
+  /* groups */
+  [[82, 70, 128, 42, false], [14, 72, 37, 32, false]].forEach(([x, y, n, sz, gone]) => {
+    add(isNew
+      ? `<div class="mk clp pxc ${gone ? "gone" : ""}" style="left:${x}%;top:${y}%;width:${sz + 4}px;height:${sz + 4}px;--fs:${sz > 36 ? 15 : 13}px"><b class="pxc">${n}</b></div>`
+      : `<div class="mk cl ${gone ? "gone" : ""}" style="left:${x}%;top:${y}%;width:${sz}px;height:${sz}px;font-size:${sz > 36 ? 15 : 13}px">${n}</div>`);
+  });
+  /* stop markers */
+  [[30, 46, "1", true], [44, 40, "2"]].forEach(([x, y, n, st]) => add(isNew
+    ? `<div class="mk stopp pxc ${st ? "start" : ""}" style="left:${x}%;top:${y}%"><b class="pxc">${n}</b></div>`
+    : `<div class="mk stopm ${st ? "start" : ""}" style="left:${x}%;top:${y}%">${n}</div>`));
+  /* sprites */
+  let ring = null;
+  PTS.forEach((p, i) => {
+    const c = drawInvader(document.createElement("canvas"), S_COLOR[p.s], {scale: 3});
+    c.className = "mk"; c.style.left = p.x + "%"; c.style.top = p.y + "%"; c._s = p.s;
+    c.onclick = () => select(c, p);
+    el.appendChild(c);
+    if (i === 0) setTimeout(() => select(c, p, true), 0);
+  });
+  function select(c, p, quiet) {
+    ring?.remove();
+    ring = document.createElement("div");
+    if (isNew) { ring.className = "ringp pxc2" + (quiet ? "" : " in"); ring.innerHTML = `<i class="pxc2"></i>`; }
+    else ring.className = "ring";
+    ring.style.left = p.x + "%"; ring.style.top = p.y + "%";
+    el.insertBefore(ring, c);
+    if (isNew) { if (mapNewSel && mapNewSel !== c) drawInvader(mapNewSel, S_COLOR[mapNewSel._s], {scale: 3}); mapNewSel = c; }
+  }
+}
+buildMap(document.getElementById("mapOld"), false);
+buildMap(document.getElementById("mapNew"), true);
+
+/* 03 progress */
+const blocks = document.getElementById("blocks");
+blocks.innerHTML = "<i></i>".repeat(24);
+const FILL = Math.round(24 * .62);
+function playProgress() {
+  const bar = document.getElementById("barOld");
+  bar.style.transition = "none"; bar.style.width = "0"; bar.offsetWidth; bar.style.transition = ""; bar.style.width = "62%";
+  const bs = [...blocks.children]; bs.forEach(b => b.classList.remove("on"));
+  if (reduce) { bs.slice(0, FILL).forEach(b => b.classList.add("on")); return; }
+  let step = 0; const steps = 6;
+  const t = setInterval(() => { step++; bs.slice(0, Math.round(FILL * step / steps)).forEach(b => b.classList.add("on")); if (step >= steps) clearInterval(t); }, 55);
+}
+document.getElementById("rpProg").onclick = playProgress;
+setTimeout(playProgress, 400);
+
+/* 04 pop */
+function popSetup(cid, bid, animated) {
+  const c = document.getElementById(cid), b = document.getElementById(bid);
+  let on = false;
+  drawInvader(c, S_COLOR[0]);
+  b.onclick = () => {
+    on = !on;
+    b.textContent = on ? "Unmark flashed" : "Mark as flashed";
+    b.classList.toggle("done", on);
+    if (!on) { drawInvader(c, S_COLOR[0]); return; }
+    const final = () => drawInvader(c, S_COLOR[0], {alpha: .38, tick: true});
+    if (!animated || reduce) return final();
+    drawInvader(c, S_COLOR[0], {glyph: BURST});
+    setTimeout(() => drawInvader(c, S_COLOR[0], {glyph: BURST2}), 80);
+    setTimeout(final, 160);
+  };
+}
+popSetup("popOld", "btnOld", false);
+popSetup("popNew", "btnNew", true);
+
+/* 05 + 06 nearby with a jittery compass */
+const NEAR = [{id: "PA_1342", c: "Paris · 20 pts", d: "120 m", b: 40}, {id: "PA_0981", c: "Paris · 30 pts", d: "340 m", b: 170}, {id: "PA_1207", c: "Paris · 10 pts", d: "1.2 km", b: 285}];
+const ARROW = `<svg class="arrow" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3l6 17-6-4-6 4z"/></svg>`;
+["nearOld", "nearNew"].forEach(id => document.getElementById(id).innerHTML = NEAR.map(n =>
+  `<li>${ARROW}<span class="t"><b>${n.id}</b><small>${n.c}</small></span><span class="d">${n.d}</span></li>`).join(""));
+let heading = 0, drift = 0;
+setInterval(() => {
+  if (reduce) return;
+  drift += (Math.random() - .5) * 4; drift *= .9;
+  heading = drift + (Math.random() - .5) * 14;
+  const arrows = id => [...document.querySelectorAll(`#${id} .arrow`)];
+  arrows("nearOld").forEach((a, i) => a.style.transform = `rotate(${NEAR[i].b - heading}deg)`);
+  arrows("nearNew").forEach((a, i) => a.style.transform = `rotate(${Math.round((NEAR[i].b - heading) / 22.5) * 22.5}deg)`);
+}, 180);
+
+const showToast = () => {
+  ["tOld", "tNew"].forEach(id => { const t = document.getElementById(id); t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200); });
+};
+document.getElementById("rpToast").onclick = showToast;
+new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { setTimeout(showToast, 300); o.disconnect(); } }).observe(document.getElementById("tNew").parentNode);
+</script>
+</body>
+</html>
