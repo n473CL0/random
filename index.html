@@ -835,7 +835,7 @@ const map = new maplibregl.Map({container: "map", style: STYLES[prefs.style].sty
 map.addControl(new maplibregl.NavigationControl({showZoom: false, visualizePitch: true}), "top-right");
 
 const EMPTY = {type: "FeatureCollection", features: []};
-let routeGeo = EMPTY, selGeo = EMPTY, areaGeo = EMPTY, focusIds = null;
+let routeGeo = EMPTY, selGeo = EMPTY, areaGeo = EMPTY, focusIds = null, nearCircle = EMPTY;
 
 function buildGeoJSON() {
   const features = [];
@@ -866,6 +866,7 @@ function addLayers() {
   add("area", {type: "geojson", data: areaGeo});
   add("route", {type: "geojson", data: routeGeo});
   add("sel", {type: "geojson", data: selGeo});
+  add("nearc", {type: "geojson", data: nearCircle});
   if (!map.getLayer("acc-fill")) {
     map.addLayer({id: "acc-fill", type: "fill", source: "acc", paint: {"fill-color": "#007aff", "fill-opacity": .12}});
     map.addLayer({id: "acc-line", type: "line", source: "acc", paint: {"line-color": "#007aff", "line-opacity": .35, "line-width": 1}});
@@ -878,6 +879,11 @@ function addLayers() {
       paint: {"line-color": ["match", ["get", "kind"], "ride", "#ff44e9", "#333333"], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3.5, 17, 8]}});
     map.addLayer({id: "sel-ring", type: "circle", source: "sel",
       paint: {"circle-radius": 17, "circle-color": "rgba(255,68,233,.18)", "circle-stroke-color": "#ff44e9", "circle-stroke-width": 3}});
+  }
+  if (!map.getLayer("nearc-fill")) {
+    const before = map.getLayer("inv") ? "inv" : undefined;
+    map.addLayer({id: "nearc-fill", type: "fill", source: "nearc", paint: {"fill-color": "#007aff", "fill-opacity": .06}}, before);
+    map.addLayer({id: "nearc-line", type: "line", source: "nearc", paint: {"line-color": "#007aff", "line-width": 2, "line-opacity": .7, "line-dasharray": [2, 1.5]}}, before);
   }
   if (!map.getLayer("inv")) {
     map.addLayer({id: "inv", type: "symbol", source: "inv", filter: ["!", ["has", "point_count"]],
@@ -1015,6 +1021,7 @@ function setSheetSize(s) {
 }
 function openSheet(type, html, extra = {}) {
   const prev = sheetFor;
+  if (type !== "near") setNearCircle(EMPTY);
   if (!extra.areas) setAreaGeo(EMPTY);
   sheetFor = {type, ...extra};
   if (prev?.type === "route" && type !== "route" && !nav) clearRouteDisplay();
@@ -1028,6 +1035,7 @@ function openSheet(type, html, extra = {}) {
 }
 function closeSheet() {
   const prev = sheetFor;
+  setNearCircle(EMPTY);
   setAreaGeo(EMPTY);
   sheet.style.transform = "";
   sheet.classList.remove("open"); sheetFor = null;
@@ -1271,6 +1279,15 @@ function centreOnMe(duration, zoomIn = false) {
   map.easeTo({center: [loc.me.lng, loc.me.lat], zoom: zoomIn ? Math.max(map.getZoom(), 15.5) : map.getZoom(),
     offset: [(g.l + g.r - W) / 2, (g.t + g.b - H) / 2], duration});
 }
+function setNearCircle(g) { nearCircle = g; map.getSource("nearc")?.setData(g); }
+function circleGeo(c, r) {
+  const pts = [], n = 96, lat = c.lat * Math.PI / 180;
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * 2 * Math.PI;
+    pts.push([c.lng + (r * Math.sin(a)) / (111320 * Math.cos(lat)), c.lat + (r * Math.cos(a)) / 110540]);
+  }
+  return {type: "Feature", properties: {}, geometry: {type: "Polygon", coordinates: [pts]}};
+}
 function renderNearList() {
   const ul = $("#nearList"); if (!ul || !loc.me) return;
   const g = nearRegion(), p = map.project([loc.me.lng, loc.me.lat]);
@@ -1283,8 +1300,9 @@ function renderNearList() {
   const all = INV.filter(v => (flashable(v) || v.s === 4) && !flashed.has(v.id) && pointsOk(v))
     .map(v => ({v, d: distM(from, v)})).filter(x => x.d <= radius).sort((a, b) => a.d - b.d);
   const list = all.slice(0, 60);
+  setNearCircle(circleGeo(from, radius));
   const h = loc.headingLive ? loc.heading ?? 0 : 0;
-  $("#nearR").textContent = `${all.length || "None"} you haven’t flashed within ${fmtDist(radius)} of ${inView ? "you" : "the map’s centre"}${all.length > list.length ? ` · showing the closest ${list.length}` : ""}`;
+  $("#nearR").textContent = `${all.length || "None"} you haven’t flashed within ${fmtDist(radius)} (${fmtDur(radius / 80)} walk) of ${inView ? "you" : "the map’s centre"}${all.length > list.length ? ` · showing the closest ${list.length}` : ""}`;
   ul.innerHTML = list.length ? list.map(({v, d}) => `
       <li><button data-id="${esc(v.id)}">
         <svg class="arrow" viewBox="0 0 24 24" style="transform:rotate(${(bearing(from, v) - h).toFixed(0)}deg)"><path fill="currentColor" d="M12 3l6 17-6-4-6 4z"/></svg>
