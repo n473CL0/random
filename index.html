@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <script>
 /* The version number lets the app notice when the website has been updated. Bump it with every change. */
-window.APP_VERSION = "2.10.8";
+window.APP_VERSION = "2.10.9";
 /* iPhone screen corner radius (points), by screen size, so panels in the corners can follow the curve */
 (function () {
   if (!/iPhone/.test(navigator.userAgent)) return;
@@ -175,12 +175,12 @@ body.selecting #dock,body.navving #dock{display:none}
 #top:has(#results.open) #locate{display:none}
 #top:has(#results.open) #qcancel{display:block}
 #top:has(#results.open) #searchbar{padding-right:4px}
-/* while searching, the bar moves to the top of the screen, like Apple Maps' sheet does: the keyboard can
-   then never cover it, whatever iOS reports about the keyboard's height (Home Screen apps on iOS 26 can
-   report none, leaving the bar hidden behind it). Results open below the bar. */
-#dock:has(#results.open){z-index:7;top:calc(var(--sat) + 12px);bottom:auto}
+/* while typing, the bar sits just above the keyboard with the results above it. It is placed from the top of
+   the visible area (which iOS reports reliably) rather than from the bottom of the page: in Home Screen apps on
+   iOS 26 the page's bottom doesn't match the screen's, and the bar ended up behind the keyboard. */
 #dock:has(#results.open) #chips{display:none}
-#dock:has(#results.open) #results{bottom:auto;top:calc(100% + 8px);max-height:max(160px,calc(var(--vvh) - var(--sat) - 100px))}
+html.kbup #dock:has(#results.open){z-index:7;top:calc(var(--vvb) - 10px);bottom:auto;transform:translateY(-100%)}
+html.kbup #dock:has(#results.open) #results{max-height:min(480px,calc(var(--vvb) - var(--sat) - 96px))}
 #locate{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--ink-btn);color:var(--on-ink-btn);transition:background .2s,color .2s}
 #locate svg{width:21px;height:21px}
 #locate.on{background:var(--pink);color:var(--on-pink)}
@@ -1572,6 +1572,11 @@ if (window.visualViewport) {
     const kb = Math.round(innerHeight - vv.height - vv.offsetTop);
     rootStyle.setProperty("--kb", (kb > 100 ? kb + (window.VIEWPORT_GAP || 0) : 0) + "px");
     rootStyle.setProperty("--vvh", Math.round(vv.height) + "px");
+    /* bottom of the visible area, measured from the top of the box the fixed elements sit in */
+    const box = document.documentElement.classList.contains("short") ? document.body.getBoundingClientRect() : {top: 0, bottom: innerHeight};
+    const vvb = vv.offsetTop + vv.height - box.top;
+    rootStyle.setProperty("--vvb", Math.round(vvb) + "px");
+    document.documentElement.classList.toggle("kbup", box.bottom - (vv.offsetTop + vv.height) > 100);
   };
   vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit();
 }
@@ -1606,6 +1611,7 @@ function renderResults() {
   results.classList.add("open");
 }
 q.addEventListener("focus", renderResults);
+if (window.visualViewport) q.addEventListener("focus", () => [100, 400, 800].forEach(t => setTimeout(() => visualViewport.dispatchEvent(new Event("resize")), t)));
 q.addEventListener("input", renderResults);
 q.addEventListener("keydown", e => {
   if (e.key === "Enter") results.querySelector(".row")?.click();
