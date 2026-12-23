@@ -1,4 +1,4 @@
-{"asOf": "2026-12-21T10:58:19Z", "source": "https://pnote.eu/projects/invaders/map/invaders.json", "detail": ["OK", "a little damaged", "damaged", "very damaged", "destroyed", "hidden", "unknown"], "rows": [
+{"asOf": "2026-12-23T10:34:00Z", "source": "https://pnote.eu/projects/invaders/map/invaders.json", "detail": ["OK", "a little damaged", "damaged", "very damaged", "destroyed", "hidden", "unknown"], "rows": [
 ["AIX_01",43.528584,5.443186,0,0,10,""],
 ["AIX_02",43.530873,5.44745,0,0,10,""],
 ["AIX_03",43.527365,5.451672,0,0,10,""],
@@ -1262,7 +1262,7 @@
 ["LDN_50",51.518267,-0.130708,2,4,10,""],
 ["LDN_51",51.52318,-0.102152,0,0,10,""],
 ["LDN_52",51.514266,-0.199228,0,0,30,""],
-["LDN_53",51.513849,-0.203516,1,1,10,""],
+["LDN_53",51.513849,-0.203516,2,4,10,""],
 ["LDN_54",51.522225,-0.132232,0,0,30,""],
 ["LDN_55",51.514285,-0.134246,0,0,30,""],
 ["LDN_56",51.520927,-0.073068,0,0,20,""],
