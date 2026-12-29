@@ -1,4 +1,4 @@
-{"asOf": "2026-12-27T10:34:50Z", "source": "https://pnote.eu/projects/invaders/map/invaders.json", "detail": ["OK", "a little damaged", "damaged", "very damaged", "destroyed", "hidden", "unknown"], "rows": [
+{"asOf": "2026-12-29T11:24:36Z", "source": "https://pnote.eu/projects/invaders/map/invaders.json", "detail": ["OK", "a little damaged", "damaged", "very damaged", "destroyed", "hidden", "unknown"], "rows": [
 ["AIX_01",43.528584,5.443186,0,0,10,""],
 ["AIX_02",43.530873,5.44745,0,0,10,""],
 ["AIX_03",43.527365,5.451672,0,0,10,""],
@@ -2719,7 +2719,7 @@
 ["PA_589",48.874408,2.38612,0,0,20,""],
 ["PA_590",48.86363,2.349261,0,0,50,""],
 ["PA_591",48.869066,2.37302,0,0,20,""],
-["PA_592",48.849099,2.334162,0,0,20,""],
+["PA_592",48.849099,2.334162,3,5,20,""],
 ["PA_593",48.836502,2.278572,0,0,20,"Underneath the railtracks of the Petite ceinture"],
 ["PA_594",48.836648,2.27877,0,0,30,""],
 ["PA_595",48.837967,2.281929,0,0,10,""],
