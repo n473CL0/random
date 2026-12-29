@@ -2,6 +2,21 @@
 
 Everything that changed in Invader Radar since [lfairclo's version 2.8.0](https://github.com/lfairclo/random) (12 December 2026), newest first.
 
+## 2.12.0 (29 December 2026)
+
+### Added
+- **Driving.** Choose Walk or Drive in Routes. Driving routes are planned around parking: drive to a spot, walk to the invaders close by, walk back to the car, drive on. It works for suggested routes (which cover bigger areas by car), generated ones and ones you pick yourself, and saved routes remember it.
+  - Times allow 5 minutes to park each time. They don't know about traffic.
+  - Directions switch between car and foot. Tap **Parked** and they take you the rest of the way on foot. A car marker shows where you left it.
+  - Walk-past alerts stay quiet while you're at the wheel.
+- "Drive" in Open in Maps. The Directions button on an invader opens driving directions while Drive is chosen.
+
+### Changed
+- "Public transport" in Open in Maps is now called "Transit", so all four choices fit.
+
+### Fixed
+- Directions no longer re-plan on long straight roads when you haven't left the route.
+- The voice no longer says "In 10 metres, arrive at…" when you're already there.
 ## 2.11.1 (29 December 2026)
 
 ### Changed
