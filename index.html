@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <script>
 /* The version number lets the app notice when the website has been updated. Bump it with every change. */
-window.APP_VERSION = "2.11.0";
+window.APP_VERSION = "2.11.1";
 /* while the map loads: after a second, an invader walks across the search bar (removed when the map has loaded) */
 document.documentElement.classList.add("loading");
 setTimeout(function () { var r = document.documentElement; if (r.classList.contains("loading")) r.classList.add("slow"); }, 1000);
@@ -362,8 +362,6 @@ body.areas-on .cl{opacity:.25!important;pointer-events:none}   /* let the route 
   filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));pointer-events:none}
 .stopm > b{display:grid;place-items:center;width:100%;height:100%;background:var(--charcoal);font-weight:400;--s:2px}
 .stopm.done > b{background:var(--slate)}
-.stopm.start{width:28px;height:28px;font-size:12px}
-.stopm.start > b{background:var(--pink);color:var(--on-pink)}
 
 #selbar,#nav{position:fixed;z-index:10;left:calc(var(--sal) + 8px);right:calc(var(--sar) + 8px);bottom:calc(var(--sab) + 8px);max-width:480px;margin:0 auto;border-radius:var(--r-lg);padding:16px 18px;display:none}
 @media (min-width:700px){#selbar,#nav{left:calc(var(--sal) + 12px);right:auto;width:420px;margin:0}}
@@ -781,12 +779,12 @@ const store = {
 };
 try { navigator.storage?.persist?.(); } catch {}
 const flashed = new Set(store.get("flashed", []));
-const prefs = Object.assign({pts: [], hideDestroyed: false, hideFlashed: false, locationOn: false, voice: true, alerts: true, loop: false, modes: [], routeLen: 120, cityStart: "first", cityRank: "count", detector: true, awake: false,
+const prefs = Object.assign({pts: [], hideDestroyed: false, hideFlashed: false, locationOn: false, voice: true, alerts: true, loop: false, modes: [], routeLen: 120, cityRank: "count", detector: true, awake: false,
   style: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"}, store.get("prefs", {}));
 if (!Array.isArray(prefs.modes)) prefs.modes = [];
 if (!Array.isArray(prefs.pts)) prefs.pts = [];
 if (![60, 120, 240].includes(prefs.routeLen)) prefs.routeLen = 120;
-if (!["first", "me"].includes(prefs.cityStart)) prefs.cityStart = "first";
+delete prefs.cityStart;   // left over from when routes could start where you are
 if (!["count", "pts"].includes(prefs.cityRank)) prefs.cityRank = "count";
 const saveFlashed = () => store.set("flashed", [...flashed]);
 const savePrefs = () => store.set("prefs", prefs);
@@ -2122,8 +2120,8 @@ function cityAreas(city, len) {
 /* times checked against real streets and transport after a route was opened, so the list can show them */
 const hashStr = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 const routeTimes = (() => { const o = store.get("routeTimes", {}); return o && typeof o === "object" ? o : {}; })();
-function cityTimeKey(areaId, stops, startMode, loop) {
-  return startMode === "me" ? null : hashStr([areaId, stops.join(), startMode, loop ? 1 : 0, activeModes().slice().sort().join()].join("|"));
+function cityTimeKey(areaId, stops, loop) {
+  return hashStr([areaId, stops.join(), "first", loop ? 1 : 0, activeModes().slice().sort().join()].join("|"));   // "first" keeps the times remembered before 2.11.1
 }
 function rememberTime(key, min) {
   if (!key) return;
@@ -2134,7 +2132,7 @@ function rememberTime(key, min) {
 store.del("areaStations");   // left over from when routes started at a station
 /* the routes as they are right now: what's left in each area, with a time that counts the transport you ticked */
 function cityRoutes(city, len = prefs.routeLen) {
-  const startMode = prefs.cityStart, loop = !!prefs.loop;
+  const loop = !!prefs.loop;
   const out = cityAreas(city, len).map(a => {
     const stops = a.ids.filter(id => !flashed.has(id) && pointsOk(BY_ID.get(id)));
     if (!stops.length) return null;
@@ -2142,7 +2140,7 @@ function cityRoutes(city, len = prefs.routeLen) {
     let min = 0; for (let i = 1; i < vs.length; i++) min += legMin(vs[i - 1], vs[i]);
     if (loop && vs.length > 1) min += legMin(vs[vs.length - 1], vs[0]);
     return {area: a, name: a.name, kind: "city", areaId: a.id, total: a.ids.length, stops,
-      est: min + vs.length * FIND_MIN, real: routeTimes[cityTimeKey(a.id, stops, startMode, loop)] || null,
+      est: min + vs.length * FIND_MIN, real: routeTimes[cityTimeKey(a.id, stops, loop)] || null,
       km: pathLen(vs) * DETOUR / 1000, pts: vs.reduce((s, v) => s + (v.pts || 0), 0)};
   }).filter(Boolean);
   // rank per hour of the whole outing, counting ~20 minutes to get there, so a lone far-off invader doesn't come first
@@ -2180,25 +2178,13 @@ function fitAreas(list) {
   list.forEach(r => r.stops.forEach(id => { const v = BY_ID.get(id); bb.extend([v.lng, v.lat]); }));
   map.fitBounds(bb, {padding: {top: 90, bottom: Math.round(innerHeight * .5), left: 40, right: 70}, maxZoom: 15, duration: 800});
 }
-/* open a suggested route, starting where the person chose */
-async function openCityRoute(r) {
-  const mode = prefs.cityStart, loop = !!prefs.loop;
-  if (mode === "me" && !loc.me) {
-    if (!startLocation({fly: false})) { prefs.cityStart = "first"; savePrefs(); return openCityRoute(r); }
-    clearRouteDisplay();
-    openSheet("route", head(esc(r.name), "Finding you…"));
-    const once = () => { locListeners.delete(once); if (sheetFor?.type === "route" && !current) openCityRoute(r); };
-    locListeners.add(once);
-    return;
-  }
-  const keep = new Set(r.stops), ordered = r.area.ids.filter(id => keep.has(id));
-  let stops = ordered.map(id => BY_ID.get(id)), start = null;
-  if (mode === "me") start = {lat: loc.me.lat, lng: loc.me.lng, label: "You"};
-  if (start) stops = orderStops(start, stops, loop);
-  else if (loop) stops = orderStops(null, stops, true);
-  const ids = stops.map(v => v.id);
-  await previewRoute({name: r.name, kind: "city", areaId: r.areaId, cityPick: r, loop, start, stops: ids, removed: r.removed || 0,
-    timeKey: cityTimeKey(r.areaId, r.stops, mode, loop)});
+/* open a suggested route */
+function openCityRoute(r) {
+  const loop = !!prefs.loop, keep = new Set(r.stops);
+  let stops = r.area.ids.filter(id => keep.has(id)).map(id => BY_ID.get(id));
+  if (loop) stops = orderStops(null, stops, true);
+  return previewRoute({name: r.name, kind: "city", areaId: r.areaId, cityPick: r, loop, stops: stops.map(v => v.id), removed: r.removed || 0,
+    timeKey: cityTimeKey(r.areaId, r.stops, loop)});
 }
 
 /* ---------- generator ---------- */
@@ -2208,7 +2194,7 @@ async function generateRoute(next = false) {
   if (!next) { gen.sector = 0; gen.usedIds = new Set(); gen.usedCells = []; }
   if (gen.mode === "near" && !loc.me) {
     if (!startLocation({fly: false})) return;
-    openSheet("routes", head("Finding you…", "Your route will start from where you are."));
+    openSheet("routes", head("Finding you…", "Looking for invaders near you."));
     const once = () => { locListeners.delete(once); generateRoute(next); };
     locListeners.add(once);
     return;
@@ -2238,7 +2224,8 @@ async function generateRoute(next = false) {
     if (!stops.length) stops = growRoute(origin, cands, gen.minutes, null, loop);
     if (!stops.length) { routeFail("Couldn’t fit any invaders into that time. Try a longer walk."); return; }
     stops.forEach(v => gen.usedIds.add(v.id));
-    route = {name: `${fmtDur(gen.minutes)} ${loop ? "loop" : activeModes().length ? "trip" : "walk"} from here`, kind: "gen", loop, start: {...origin, label: "You"}, stops: stops.map(v => v.id)};
+    // getting there from where you are counted towards the time, but the route itself begins at the first invader
+    route = {name: `${fmtDur(gen.minutes)} ${loop ? "loop" : activeModes().length ? "trip" : "walk"} near here`, kind: "gen", loop, stops: stops.map(v => v.id)};
   } else {
     let cands = candidatesFor().filter(v => d(origin, v) < 25000);
     if (cands.length < 3) cands = candidatesFor().sort((a, b) => d(origin, a) - d(origin, b)).slice(0, 600);
@@ -2252,7 +2239,7 @@ async function generateRoute(next = false) {
     const stops = growRoute(start, local, gen.minutes, seed, prefs.loop);
     if (!stops.length) { routeFail("Couldn’t fit any invaders into that time. Try a longer walk."); return; }
     const area = cities.slice().sort((a, b) => d(a.center, seed) - d(b.center, seed))[0];
-    route = {name: `${area.name} ${prefs.loop ? "loop" : "area"}`, kind: "gen", transit: true, loop: prefs.loop, start, stops: stops.map(v => v.id)};
+    route = {name: `${area.name} ${prefs.loop ? "loop" : "area"}`, kind: "gen", transit: true, loop: prefs.loop, stops: stops.map(v => v.id)};
   }
   await previewRoute(route);
 }
@@ -2269,10 +2256,6 @@ function drawStopMarkers() {
   clearStopMarkers();
   if (!current) return;
   const done = nav ? nav.done : new Set();
-  if (current.start && current.start.label !== "You") {
-    const el = Object.assign(document.createElement("div"), {className: "stopm start pxc", innerHTML: `<b class="pxc">▶</b>`});
-    stopMarkers.push(new maplibregl.Marker({element: el}).setLngLat([current.start.lng, current.start.lat]).addTo(map));
-  }
   current.stops.forEach((id, i) => {
     const v = BY_ID.get(id);
     const el = Object.assign(document.createElement("div"), {className: "stopm pxc" + (done.has(id) ? " done" : ""), innerHTML: `<b class="pxc">${i + 1}</b>`});
@@ -2313,7 +2296,7 @@ async function previewRoute(route) {
   route.walk = w;
   const n = pts.length - 1;
   route.legs = w.legs.map((l, i) => ({kind: "walk", min: l.duration / 60, dist: l.distance, coords: l.coords, from: pts[i], to: pts[i + 1],
-    key: `${i === 0 && route.start ? "start" : pts[i].id}>${route.loop && i === n - 1 ? "home" : pts[i + 1].id}`}));
+    key: `${pts[i].id}>${route.loop && i === n - 1 ? "home" : pts[i + 1].id}`}));
   setRouteFeatures(routeFeatures(route));
   if (activeModes().length) {
     route.planning = true;
@@ -2344,15 +2327,16 @@ async function planRouteTransit(route) {
   await Promise.all([worker(), worker()]);
   route.tplan = Object.fromEntries(route.legs.filter(L => L.kind === "transit").map(L => [L.key, L.itin]));
   route.transitFailed = failed > 0 && !ok;
-  if (route.start && route.start.label !== "You" && loc.me && d(loc.me, route.start) > 700) {
-    const it = await planTransit(loc.me, route.start, Date.now());
+  const first = BY_ID.get(route.stops[0]);
+  if (route.transit && loc.me && d(loc.me, first) > 700) {
+    const it = await planTransit(loc.me, first, Date.now());
     route.getThere = it && it !== "error" ? it : null;
   }
 }
-const routeHome = route => route.start || BY_ID.get(route.stops[0]);
+/* every route begins at its first invader, and a loop comes back to it */
+const routeHome = route => BY_ID.get(route.stops[0]);
 function routePoints(route) {
-  const stops = route.stops.map(id => BY_ID.get(id));
-  const pts = route.start ? [route.start, ...stops] : stops;
+  const pts = route.stops.map(id => BY_ID.get(id));
   if (route.loop) pts.push(routeHome(route));
   return pts;
 }
@@ -2376,10 +2360,10 @@ function legHTML(L, route) {
   return `<li class="leg"><div class="legbox walk"><div class="sub"><span class="mi">🚶</span><span>Walk ${fmtDur(L.min)} · ${fmtDist(L.dist)}${far ? ` · <a class="maplink" style="margin:0" href="${transitLink(L.from, L.to)}" target="_blank" rel="noopener">Transit in Maps ›</a>` : ""}</span></div></div></li>`;
 }
 function stopsHTML(route) {
-  const off = route.start ? 1 : 0, rows = [];
+  const rows = [];
   route.stops.forEach((id, i) => {
-    const L = route.legs?.[i - 1 + off];
-    if (i - 1 + off >= 0 && L) rows.push(legHTML(L, route));
+    const L = route.legs?.[i - 1];
+    if (L) rows.push(legHTML(L, route));
     const v = BY_ID.get(id);
     const rm = !nav && route.stops.length > 1 ? `<button class="rm" data-rm="${esc(id)}" aria-label="Take ${esc(id)} off this route">✕</button>` : "";
     rows.push(`<li><span class="n">${i + 1}</span><span class="id">${esc(id)}</span>${v.pts != null ? `<span>${v.pts} pts</span>` : ""}<small>${esc(v.hint || "")}</small>${rm}</li>`);
@@ -2389,7 +2373,7 @@ function stopsHTML(route) {
 }
 function renderRouteSheet(route, loading) {
   const t = routeTotals(route);
-  const st = route.start;
+  const first = BY_ID.get(route.stops[0]);
   openSheet("route", head(esc(route.name)) + `
     <div class="stat-row">
       <div><b>${t.n}</b><small>invaders</small></div>
@@ -2406,18 +2390,15 @@ function renderRouteSheet(route, loading) {
       <button class="btn ghost small" id="mapsRoute" style="flex:1">Open in Maps</button>
     </div>
     ${route.kind === "city" && !nav ? `
-      <span class="label">Start from</span>
-      <div class="seg" role="group" style="margin-bottom:6px">${[["first", "First invader"], ["me", "Where I am"]]
-        .map(([k, l]) => `<button data-cs="${k}" aria-pressed="${prefs.cityStart === k}">${l}</button>`).join("")}</div>
       <label class="tog" style="margin-bottom:10px">Loop back to the start<input type="checkbox" id="cityLoop" ${route.loop ? "checked" : ""}></label>` : ""}
     ${route.removed ? `<p class="small">You took ${route.removed} invader${route.removed === 1 ? "" : "s"} off this route. Tap <b>Save route</b> to keep this version.</p>` : ""}
     ${route.leftOut ? `<p class="small">${route.leftOut} invader${route.leftOut === 1 ? " you’ve" : "s you’ve"} flashed since saving ${route.leftOut === 1 ? "is" : "are"} left out.</p>` : ""}
     ${t.rides ? `<p class="small">Times allow about ${WAIT_AVG} minutes of waiting for each bus or train.</p>` : ""}
     ${route.planning ? `<p class="small">Finding buses and trains for the longer legs…</p>` : ""}
-    ${route.getThere ? `<div class="getthere"><p class="label" style="margin:0">Getting to the start · ${fmtDur(route.getThere.min)}</p>${itinHTML(route.getThere, loc.me || route.start, route.start, route.start.label)}</div>` : ""}
+    ${route.getThere ? `<div class="getthere"><p class="label" style="margin:0">Getting to the start · ${fmtDur(route.getThere.min)}</p>${itinHTML(route.getThere, loc.me || first, first, first.id)}</div>` : ""}
     ${!route.planning && route.transitFailed ? `<p class="small">Couldn’t reach the bus and train planner, so this is a walking route. Long legs have a “Transit in Maps” link.</p>` : ""}
-    ${route.transit && st && !route.getThere ? `<div class="note">Start at <b>${esc(st.label)}</b>${st.kind ? ` (${esc(st.kind)})` : ""}. <a href="${dirLink(st, "r")}" target="_blank" rel="noopener">Get there by public transport</a></div>` : ""}
-    ${route.loop ? `<div class="note">Loop: the walk finishes back ${route.start ? (route.start.label === "You" ? "where you are now" : `at <b>${esc(route.start.label)}</b>`) : `at <b class="px">${esc(route.stops[0])}</b>`}.</div>` : ""}
+    ${route.transit && !route.getThere ? `<div class="note">Start at <b class="px">${esc(first.id)}</b>. <a href="${dirLink(first, "r")}" target="_blank" rel="noopener">Get there by public transport</a></div>` : ""}
+    ${route.loop ? `<div class="note">Loop: the walk finishes back at <b class="px">${esc(first.id)}</b>.</div>` : ""}
     ${!loading && route.walk && !route.walk.exact ? `<p class="small">Couldn’t reach the directions service, so times are estimates and the line is straight.</p>` : ""}
     <ol class="stoplist">${stopsHTML(route)}</ol>
     <div class="actions" style="margin-top:10px"><button class="btn ghost small" id="backRoutes" style="flex:1">Back to routes</button></div>`);
@@ -2425,10 +2406,6 @@ function renderRouteSheet(route, loading) {
   const nx = $("#nextRoute"); if (nx) nx.onclick = () => generateRoute(true);
   $("#saveRoute").onclick = () => saveRoute(route);
   $("#mapsRoute").onclick = () => showExport(route);
-  sheet.querySelectorAll("[data-cs]").forEach(b => b.onclick = () => {
-    if (prefs.cityStart === b.dataset.cs) return;
-    prefs.cityStart = b.dataset.cs; savePrefs(); openCityRoute({...route.cityPick, stops: route.stops.slice(), removed: route.removed});
-  });
   const cl = $("#cityLoop"); if (cl) cl.onchange = e => { prefs.loop = e.target.checked; savePrefs(); openCityRoute({...route.cityPick, stops: route.stops.slice(), removed: route.removed}); };
   sheet.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => removeStop(route, b.dataset.rm));
   $("#backRoutes").onclick = () => { clearRouteDisplay(); openRoutes(route.kind === "city" ? "suggested" : route.kind === "saved" ? "saved" : "make"); };
@@ -2458,10 +2435,10 @@ function appleDir(from, to, mode) {
 }
 function showExport(route, mode) {
   mode = mode || store.get("exportMode", null) || (routeTotals(route).rides ? "transit" : "walking");
-  const pts = routePoints(route);                       // start (if any), stops, back home (loop)
-  const label = (p, i) => p === route.start ? (p.label === "You" ? "Start" : p.label) : route.loop && i === pts.length - 1 ? "Back to start" : p.id;
+  const pts = routePoints(route);                       // stops, back home (loop)
+  const label = (p, i) => route.loop && i === pts.length - 1 ? "Back to start" : p.id;
   const stops = pts.map((p, i) => ({p, name: label(p, i)}));
-  if (!route.start) stops.unshift({p: null, name: "Your location"});
+  stops.unshift({p: null, name: "Your location"});
   // whole-route Google links, split so each stays within the waypoint limit
   const per = (IS_MOBILE ? 3 : 9) + 2, parts = [];
   for (let i = 0; i < stops.length - 1; i += per - 1) parts.push(stops.slice(i, Math.min(i + per, stops.length)));
@@ -2490,11 +2467,8 @@ function showExport(route, mode) {
 const savedRoutes = () => { const s = store.get("savedRoutes", []); return Array.isArray(s) ? s : []; };
 function saveRoute(route) {
   const list = savedRoutes();
-  const startHere = route.start && route.start.label === "You";
-  const item = {id: Date.now().toString(36), name: route.name.replace(/ from here$/, "").replace(/^My (route|loop) \(\d+\)$/, "My $1"),
-    stops: route.stops.slice(), loop: !!route.loop, fromHere: !!startHere,
-    start: route.start && !startHere ? {lat: route.start.lat, lng: route.start.lng, label: route.start.label, kind: route.start.kind || ""} : null,
-    savedAt: Date.now()};
+  const item = {id: Date.now().toString(36), name: route.name.replace(/ near here$/, "").replace(/^My (route|loop) \(\d+\)$/, "My $1"),
+    stops: route.stops.slice(), loop: !!route.loop, transit: !!route.transit, savedAt: Date.now()};
   if (list.some(s => s.name === item.name)) item.name += ` ${list.filter(s => s.name.startsWith(item.name)).length + 1}`;
   list.unshift(item); store.set("savedRoutes", list);
   route.savedId = item.id;
@@ -2505,8 +2479,7 @@ function openSaved(s) {
   const stops = s.stops.filter(id => BY_ID.has(id));
   const left = stops.filter(id => !flashed.has(id));
   if (!left.length) { toast("You’ve flashed every invader on this route!"); return; }
-  const start = s.start ? {...s.start} : s.fromHere && loc.me ? {lat: loc.me.lat, lng: loc.me.lng, label: "You"} : null;
-  previewRoute({name: s.name, kind: "saved", savedId: s.id, loop: s.loop, start, transit: !!s.start, stops: left, leftOut: stops.length - left.length});
+  previewRoute({name: s.name, kind: "saved", savedId: s.id, loop: s.loop, transit: !!(s.transit || s.start), stops: left, leftOut: stops.length - left.length});
 }
 
 /* ---------- routes sheet ---------- */
@@ -2596,9 +2569,9 @@ function openRoutes(tab = routesTab) {
       <p class="small" style="margin:0 0 8px">Walking is always included. Also use:</p>
       <div class="modes">${MODES.map(m => `<label><input type="checkbox" data-tmode="${m.k}" ${prefs.modes.includes(m.k) ? "checked" : ""}>${m.label}</label>`).join("")}</div>
       <p class="small" style="margin:0 0 12px">Tick what you’re happy to use. Every leg then says which bus or train to catch, where from and where to get off. Suggested routes and ones you pick use these too: the times in the Suggested list count them, and opening a route plans each bus or train.</p>
-      <label class="tog" style="margin-bottom:14px">Loop back to where I started<input type="checkbox" id="loopTog" ${prefs.loop ? "checked" : ""}></label>
+      <label class="tog" style="margin-bottom:14px">Loop back to the start<input type="checkbox" id="loopTog" ${prefs.loop ? "checked" : ""}></label>
       <div class="actions"><button class="btn primary" id="genGo">Generate route</button></div>
-      <p class="small" style="margin:10px 0 18px">Skips invaders you’ve flashed. Tap “Next area” on a route you don’t like to get one somewhere else. “Somewhere new” takes you to a busy area. The loop setting also applies when you pick invaders yourself.</p>
+      <p class="small" style="margin:10px 0 18px">Skips invaders you’ve flashed. Tap “Next area” on a route you don’t like to get one somewhere else. “Near me” leaves time to get to the first invader. “Somewhere new” takes you to a busy area. The loop setting also applies when you pick invaders yourself.</p>
       <div class="actions"><button class="btn ghost" id="pickGo">Pick invaders on the map</button></div>`);
     $("#tRange").oninput = e => { gen.minutes = +e.target.value; $("#tLabel").textContent = fmtDur(gen.minutes); store.set("genMinutes", gen.minutes); };
     sheet.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { gen.mode = b.dataset.mode; sheet.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
@@ -2629,10 +2602,9 @@ function renderSelbar() {
   $("#selLoop").onchange = e => { prefs.loop = e.target.checked; savePrefs(); };
   $("#selClear").onclick = () => { picked.length = 0; updateSel(); };
   $("#selGo").onclick = () => {
-    const start = loc.me ? {lat: loc.me.lat, lng: loc.me.lng, label: "You"} : null;
-    const stops = orderStops(start, picked.slice(), prefs.loop);
+    const stops = orderStops(loc.me, picked.slice(), prefs.loop);   // your location only decides which end comes first
     stopSelecting();
-    previewRoute({name: `My ${prefs.loop ? "loop" : "route"} (${stops.length})`, kind: "custom", loop: prefs.loop, start, stops: stops.map(v => v.id)});
+    previewRoute({name: `My ${prefs.loop ? "loop" : "route"} (${stops.length})`, kind: "custom", loop: prefs.loop, stops: stops.map(v => v.id)});
   };
 }
 function updateSel() {
@@ -2753,7 +2725,7 @@ async function startNav(route, resume = false) {
   closeSheet();
   current = route;
   nav = {route, done: new Set(resume?.done || []), skipped: new Set(resume?.skipped || []), remaining: [], legs: [], step: 0, spoken: -1, arrived: null, started: resume?.started || Date.now(),
-    home: route.loop ? routeHome(route) : null, prev: route.start ? "start" : "me", tr: null};
+    home: route.loop ? route.start || routeHome(route) : null, prev: "me", tr: null};
   nav.remaining = route.stops.filter(id => !nav.done.has(id) && !nav.skipped.has(id));
   saveNav();
   document.body.classList.add("navving");
@@ -2805,7 +2777,7 @@ function speakTransitStep() {
 }
 function saveNav() {
   if (!nav) { store.del("nav"); return; }
-  store.set("nav", {route: {name: nav.route.name, kind: nav.route.kind, stops: nav.route.stops, start: nav.route.start, loop: !!nav.route.loop}, done: [...nav.done], skipped: [...nav.skipped], started: nav.started});
+  store.set("nav", {route: {name: nav.route.name, kind: nav.route.kind, stops: nav.route.stops, start: nav.route.start /* only on walks begun before 2.11.1 */, loop: !!nav.route.loop}, done: [...nav.done], skipped: [...nav.skipped], started: nav.started});
 }
 /* where the walker is heading now: the next invader, or (on a loop) back to the start */
 function navTarget() {
@@ -3072,7 +3044,7 @@ const WHATS_NEW_210 = [
 const WHATS_NEW_ROUTES = [
   ["🧩", "No invader left out", "Suggested routes now cover every invader you haven’t flashed in a city, each on exactly one route."],
   ["📌", "Areas that stay put", "Suggested areas no longer reshuffle as you flash. Each one shows how many are left, like “6 of 14 left”."],
-  ["🚩", "Choose where to start", "Suggested routes start at the first invader or where you are, and can loop back to the start."],
+  ["🚩", "Start at the first invader", "Every route starts at its first invader, and can loop back to it."],
   ["⏱️", "Choose how long", "Pick routes of about 1 hour, 2 hours or half a day, and sort them by invaders or points per hour."],
   ["✅", "Truer times", "List times count the transport you ticked, and show the real time once you’ve opened a route."],
   ["🗺️", "See each area", "Tap Map next to a suggested route to see its area outlined on the map."],

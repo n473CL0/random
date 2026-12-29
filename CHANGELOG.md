@@ -2,6 +2,16 @@
 
 Everything that changed in Invader Radar since [lfairclo's version 2.8.0](https://github.com/lfairclo/random) (12 December 2026), newest first.
 
+## 2.11.1 (29 December 2026)
+
+### Changed
+- **Every route starts at its first invader**: suggested ones, ones you make and ones you pick. Loops finish there too. When you tap Start, directions still lead you there from where you are.
+- "Near me" still looks for invaders around you and leaves time to get to the first one. The time shown on the route starts at that invader.
+- Saved routes that began where you were, or at a station, now begin at their first invader.
+
+### Removed
+- The "Start from" choice on suggested routes.
+
 ## 2.11.0 (26 December 2026)
 
 ### Added
